@@ -92,6 +92,15 @@ createApp({
       cargandoHistorialDocente: false,
       estudiantesHistorialDocente: [],
       estudianteHistorialSeleccionadoId: null,
+      // Gobernanza: Superusuario
+      periodosAcademicos: [],
+      periodoSuperusuarioId: null,
+      todosDocentes: [],
+      todasAsignacionesRoles: [],
+      cargandoGobernanza: false,
+      procesandoRolDocenteId: null,
+      filtroBusquedaDocente: '',
+      cargoExtraSeleccionado: {},
       errorDocente: '',
       mensajeDocenteOk: ''
     };
@@ -106,6 +115,9 @@ createApp({
       }
       return this.usuarioAuth?.email || 'Usuario';
     },
+    esSuperusuario() {
+      return this.tipoUsuario === 'docente' && Boolean(this.perfilDocente?.es_superusuario);
+    },
     esDocenteDeSeccion() {
       if (this.tipoUsuario !== 'docente') return false;
       const tieneRolSeccion = this.rolesDocente.some(
@@ -118,6 +130,16 @@ createApp({
       return this.rolesDocente.some(
         r => r.cargo === 'comision_jurado' || r.cargo === 'comision' || r.cargo === 'jurado'
       );
+    },
+    docentesFiltradosSuperusuario() {
+      const q = (this.filtroBusquedaDocente || '').trim().toLowerCase();
+      if (!q) return this.todosDocentes;
+      return this.todosDocentes.filter(doc => {
+        const nombre = `${doc.nombre || ''} ${doc.apellido || ''}`.toLowerCase();
+        const cedula = (doc.cedula || '').toLowerCase();
+        const correo = (doc.correo || '').toLowerCase();
+        return nombre.includes(q) || cedula.includes(q) || correo.includes(q);
+      });
     },
     seccionSeleccionadaObj() {
       if (!this.seccionSeleccionadaId) return null;
@@ -254,6 +276,145 @@ createApp({
     cambiarModoAcceso(modo) {
       this.modoAcceso = modo;
       this.errorAuth = '';
+    },
+    textoCargo(cargo) {
+      const mapa = {
+        jefe_programa: 'Jefe de Programa',
+        jefe_subprograma: 'Jefe de Subprograma',
+        docente_proyecto_grado: 'Docente de Proyecto de Grado',
+        comision_jurado: 'Miembro de Comisión / Jurado',
+        docente_trabajo_grado: 'Docente de Trabajo de Grado'
+      };
+      return mapa[cargo] || cargo;
+    },
+    obtenerRolesDeDocenteEnPeriodo(docenteId, periodoId = this.periodoSuperusuarioId) {
+      if (!periodoId) return [];
+      return this.todasAsignacionesRoles.filter(
+        r => r.docente_id === docenteId && Number(r.periodo_id) === Number(periodoId)
+      );
+    },
+    docenteTieneCargoEnPeriodo(docenteId, cargo, periodoId = this.periodoSuperusuarioId) {
+      return this.obtenerRolesDeDocenteEnPeriodo(docenteId, periodoId).some(r => r.cargo === cargo);
+    },
+    async cargarDatosSuperusuario() {
+      this.cargandoGobernanza = true;
+      this.errorDocente = '';
+
+      try {
+        const [resPeriodos, resDocentes, resRoles] = await Promise.all([
+          sb.from('periodos_academicos').select('*').order('id', { ascending: false }),
+          sb.from('docentes').select('*').order('apellido', { ascending: true }),
+          sb.from('asignaciones_roles').select('*').order('id', { ascending: true })
+        ]);
+
+        if (resPeriodos.error) {
+          console.error('Error cargando períodos:', resPeriodos.error);
+          this.errorDocente = `No se pudieron cargar los períodos académicos: ${resPeriodos.error.message}`;
+          return;
+        }
+
+        if (resDocentes.error) {
+          console.error('Error cargando docentes:', resDocentes.error);
+          this.errorDocente = `No se pudo cargar la lista de docentes: ${resDocentes.error.message}`;
+          return;
+        }
+
+        if (resRoles.error) {
+          console.error('Error cargando asignaciones_roles:', resRoles.error);
+          this.errorDocente = `No se pudieron cargar las asignaciones de roles: ${resRoles.error.message}`;
+          return;
+        }
+
+        this.periodosAcademicos = resPeriodos.data || [];
+        this.todosDocentes = resDocentes.data || [];
+        this.todasAsignacionesRoles = resRoles.data || [];
+
+        if (!this.periodoSuperusuarioId && this.periodosAcademicos.length > 0) {
+          const periodoActivo = this.periodosAcademicos.find(p => p.activo) || this.periodosAcademicos[0];
+          this.periodoSuperusuarioId = periodoActivo.id;
+        }
+
+        this.todosDocentes.forEach(doc => {
+          if (!this.cargoExtraSeleccionado[doc.id]) {
+            this.cargoExtraSeleccionado[doc.id] = 'docente_proyecto_grado';
+          }
+        });
+      } finally {
+        this.cargandoGobernanza = false;
+      }
+    },
+    async asignarCargoSuperusuario(docente, cargo) {
+      this.errorDocente = '';
+      this.mensajeDocenteOk = '';
+
+      if (!this.periodoSuperusuarioId) {
+        this.errorDocente = 'Debes seleccionar un período académico antes de asignar un cargo.';
+        return;
+      }
+
+      if (!cargo) {
+        this.errorDocente = 'Selecciona un cargo válido para asignar.';
+        return;
+      }
+
+      if (this.docenteTieneCargoEnPeriodo(docente.id, cargo, this.periodoSuperusuarioId)) {
+        this.errorDocente = `${docente.nombre} ${docente.apellido} ya tiene el cargo "${this.textoCargo(cargo)}" en este período.`;
+        return;
+      }
+
+      this.procesandoRolDocenteId = docente.id;
+      try {
+        const { error } = await sb
+          .from('asignaciones_roles')
+          .insert([{
+            docente_id: docente.id,
+            periodo_id: this.periodoSuperusuarioId,
+            cargo
+          }]);
+
+        if (error) {
+          console.error('Error asignando cargo:', error);
+          this.errorDocente = `No se pudo asignar el cargo: ${error.message}`;
+          return;
+        }
+
+        this.mensajeDocenteOk = `Cargo "${this.textoCargo(cargo)}" asignado a ${docente.nombre} ${docente.apellido}.`;
+        await this.cargarDatosSuperusuario();
+
+        if (docente.id === this.usuarioAuth?.id) {
+          await this.cargarPerfilYContexto(this.usuarioAuth.id);
+        }
+      } finally {
+        this.procesandoRolDocenteId = null;
+      }
+    },
+    async revocarAsignacionRol(asignacion, docente) {
+      this.errorDocente = '';
+      this.mensajeDocenteOk = '';
+
+      this.procesandoRolDocenteId = asignacion.docente_id;
+      try {
+        const { error } = await sb
+          .from('asignaciones_roles')
+          .delete()
+          .eq('id', asignacion.id);
+
+        if (error) {
+          console.error('Error revocando rol:', error);
+          this.errorDocente = `No se pudo quitar el acceso/cargo: ${error.message}`;
+          return;
+        }
+
+        const nombreDoc = docente ? `${docente.nombre} ${docente.apellido}` : 'el docente';
+        this.mensajeDocenteOk = `Se retiró el cargo "${this.textoCargo(asignacion.cargo)}" a ${nombreDoc}.`;
+        await this.cargarDatosSuperusuario();
+
+        if (asignacion.docente_id === this.usuarioAuth?.id) {
+          await this.cargarPerfilYContexto(this.usuarioAuth.id);
+        }
+      } finally {
+        this.procesandoRolDocenteId = null;
+      }
     },
     construirEnlaceSeccion(token) {
       const urlBase = `${window.location.origin}${window.location.pathname}`;
@@ -624,6 +785,14 @@ createApp({
       this.cargandoHistorialDocente = false;
       this.estudiantesHistorialDocente = [];
       this.estudianteHistorialSeleccionadoId = null;
+      this.periodosAcademicos = [];
+      this.periodoSuperusuarioId = null;
+      this.todosDocentes = [];
+      this.todasAsignacionesRoles = [];
+      this.cargandoGobernanza = false;
+      this.procesandoRolDocenteId = null;
+      this.filtroBusquedaDocente = '';
+      this.cargoExtraSeleccionado = {};
       this.errorDocente = '';
       this.mensajeDocenteOk = '';
     },
@@ -838,6 +1007,10 @@ createApp({
               mapaFechas[s.id] = isoToDatetimeLocal(s.fecha_limite);
             });
             this.fechasLimiteEdicion = mapaFechas;
+          }
+
+          if (this.esSuperusuario) {
+            await this.cargarDatosSuperusuario();
           }
 
           if (this.esDocenteDeSeccion) {
