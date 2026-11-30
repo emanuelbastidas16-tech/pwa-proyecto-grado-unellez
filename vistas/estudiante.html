@@ -128,13 +128,13 @@
         </div>
 
         <div class="field" style="margin-bottom: 0;">
-          <label :for="'descProp_' + index">Descripción / Planteamiento breve</label>
+          <label :for="'descProp_' + index">Descripción</label>
           <textarea
             :id="'descProp_' + index"
             rows="3"
             maxlength="500"
             v-model.trim="item.descripcion"
-            placeholder="Describe el problema, objetivo y alcance de la propuesta (máx. 500 caracteres)..."
+            placeholder="Describe tu propuesta (máx. 500 caracteres)..."
             required
           ></textarea>
         </div>
