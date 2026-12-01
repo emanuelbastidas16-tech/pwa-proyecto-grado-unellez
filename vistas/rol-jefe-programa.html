@@ -1,0 +1,59 @@
+<div v-if="esJefePrograma" style="margin-top: 18px;">
+  <hr class="divider" />
+  <div class="proposal-form-box" style="margin-bottom: 0;">
+    <h3 style="margin-bottom: 6px;">Panel de Supervisión — Jefe de Programa</h3>
+    <p class="subtitle">
+      Consulta los períodos académicos, las autoridades asignadas y el resumen de roles operativos del subprograma.
+    </p>
+
+    <p v-if="cargandoGobernanza" class="subtitle">Cargando información del programa...</p>
+
+    <div v-else>
+      <div class="proposal-item" style="margin-bottom: 12px;">
+        <h4 style="margin-bottom: 8px;">Períodos académicos registrados</h4>
+        <div v-if="periodosAcademicos.length === 0" class="subtitle" style="margin-bottom: 0;">
+          No hay períodos académicos registrados.
+        </div>
+        <div v-else style="display: flex; flex-wrap: wrap; gap: 6px;">
+          <span
+            v-for="per in periodosAcademicos"
+            :key="'jp_' + per.id"
+            class="role-tag"
+            :class="per.activo ? 'badge-aprobado' : 'badge-pendiente'"
+            style="margin-top: 0;"
+          >
+            {{ per.codigo }} — {{ per.activo ? 'Activo' : 'Inactivo' }}
+          </span>
+        </div>
+      </div>
+
+      <div class="proposal-item" style="margin-bottom: 0;">
+        <h4 style="margin-bottom: 8px;">Docentes y cargos en el período</h4>
+        <div
+          v-for="doc in todosDocentes"
+          :key="'jp_doc_' + doc.id"
+          style="padding: 8px 0; border-bottom: 1px solid #e2e8f0;"
+        >
+          <strong>{{ doc.nombre }} {{ doc.apellido }}</strong>
+          <span style="font-size: 0.82rem; color: #64748b; margin-left: 6px;">(C.I. {{ doc.cedula }})</span>
+          <div style="margin-top: 4px; display: flex; flex-wrap: wrap; gap: 6px;">
+            <span
+              v-for="asig in obtenerRolesDeDocenteEnPeriodo(doc.id, periodoSubprogramaId || periodoSuperusuarioId)"
+              :key="'jp_asig_' + asig.id"
+              class="role-tag"
+              style="margin-top: 0;"
+            >
+              {{ textoCargo(asig.cargo) }}
+            </span>
+            <span
+              v-if="obtenerRolesDeDocenteEnPeriodo(doc.id, periodoSubprogramaId || periodoSuperusuarioId).length === 0"
+              style="font-size: 0.82rem; color: #64748b;"
+            >
+              Sin cargos asignados en este período.
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

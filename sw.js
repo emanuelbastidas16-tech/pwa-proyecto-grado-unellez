@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pwa-pg-unellez-v2';
+const CACHE_NAME = 'pwa-pg-unellez-v3';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -8,7 +8,12 @@ const ASSETS_TO_CACHE = [
   './js/supabase.js',
   './vistas/acceso.html',
   './vistas/docente.html',
-  './vistas/estudiante.html'
+  './vistas/estudiante.html',
+  './vistas/rol-superusuario.html',
+  './vistas/rol-jefe-programa.html',
+  './vistas/rol-jefe-subprograma.html',
+  './vistas/rol-docente-proyecto-grado.html',
+  './vistas/rol-comision-jurado.html'
 ];
 
 // 1. Fase de Instalación: guarda los archivos base en caché

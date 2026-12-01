@@ -43,7 +43,7 @@
           {{ errorPerfil }}
         </div>
 
-        <!-- Perfil Docente + Módulo del Docente de Sección -->
+        <!-- Perfil Docente + Módulos por Rol -->
         <div v-if="tipoUsuario === 'docente'" data-vista="docente"></div>
 
         <!-- Perfil Estudiante + Módulo del Estudiante -->
@@ -79,12 +79,33 @@
         { selector: '[data-vista="estudiante"]', url: './vistas/estudiante.html' }
       ];
 
+      const subvistasRol = [
+        { selector: '[data-rol="superusuario"]', url: './vistas/rol-superusuario.html' },
+        { selector: '[data-rol="jefe_programa"]', url: './vistas/rol-jefe-programa.html' },
+        { selector: '[data-rol="jefe_subprograma"]', url: './vistas/rol-jefe-subprograma.html' },
+        { selector: '[data-rol="docente_proyecto_grado"]', url: './vistas/rol-docente-proyecto-grado.html' },
+        { selector: '[data-rol="comision_jurado"]', url: './vistas/rol-comision-jurado.html' }
+      ];
+
       for (const v of vistas) {
         const contenedor = document.querySelector(v.selector);
         if (!contenedor) continue;
         const resp = await fetch(v.url);
         if (resp.ok) {
           contenedor.innerHTML = await resp.text();
+
+          if (v.url === './vistas/docente.html') {
+            for (const sub of subvistasRol) {
+              const subCont = contenedor.querySelector(sub.selector);
+              if (!subCont) continue;
+              const subResp = await fetch(sub.url);
+              if (subResp.ok) {
+                subCont.innerHTML = await subResp.text();
+              } else {
+                subCont.innerHTML = `<div class="alert-error">No se pudo cargar ${sub.url}.</div>`;
+              }
+            }
+          }
         } else {
           contenedor.innerHTML = `<div class="alert-error">No se pudo cargar ${v.url}.</div>`;
         }

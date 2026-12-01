@@ -99,7 +99,7 @@ createApp({
       cargandoHistorialDocente: false,
       estudiantesHistorialDocente: [],
       estudianteHistorialSeleccionadoId: null,
-      // Gobernanza: Superusuario y Jefe de Subprograma
+      // Gobernanza: Superusuario, Jefe de Programa y Jefe de Subprograma
       periodosAcademicos: [],
       periodoSuperusuarioId: null,
       periodoSubprogramaId: null,
@@ -137,6 +137,10 @@ createApp({
     },
     esSuperusuario() {
       return this.tipoUsuario === 'docente' && Boolean(this.perfilDocente?.es_superusuario);
+    },
+    esJefePrograma() {
+      if (this.tipoUsuario !== 'docente') return false;
+      return this.rolesDocente.some(r => r.cargo === 'jefe_programa');
     },
     esJefeSubprograma() {
       if (this.tipoUsuario !== 'docente') return false;
@@ -1246,7 +1250,7 @@ createApp({
             this.fechasLimiteEdicion = mapaFechas;
           }
 
-          if (this.esSuperusuario || this.esJefeSubprograma) {
+          if (this.esSuperusuario || this.esJefePrograma || this.esJefeSubprograma) {
             await this.cargarDatosGobernanza();
           }
 

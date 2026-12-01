@@ -1,0 +1,146 @@
+<div v-if="esSuperusuario" style="margin-top: 18px;">
+  <hr class="divider" />
+  <div class="proposal-form-box" style="margin-bottom: 0;">
+    <h3 style="margin-bottom: 6px;">Panel de Gobernanza — Superusuario</h3>
+    <p class="subtitle">
+      Administra el acceso y los cargos de los docentes registrados. Puedes asignar principalmente
+      <strong>Jefe de Programa</strong> y <strong>Jefe de Subprograma</strong>, así como otorgar o retirar
+      cualquier otro cargo académico del sistema.
+    </p>
+
+    <p v-if="cargandoGobernanza" class="subtitle">Cargando docentes registrados y períodos académicos...</p>
+
+    <div v-else>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 14px;">
+        <div class="field" style="margin-bottom: 0;">
+          <label for="periodoSuperusuario">Período académico de gestión</label>
+          <select id="periodoSuperusuario" v-model="periodoSuperusuarioId">
+            <option v-for="per in periodosAcademicos" :key="per.id" :value="per.id">
+              {{ per.codigo }} {{ per.activo ? '(Activo)' : '(Inactivo)' }}
+            </option>
+          </select>
+        </div>
+
+        <div class="field" style="margin-bottom: 0;">
+          <label for="buscarDocenteSuper">Buscar docente (nombre, cédula o correo)</label>
+          <input
+            id="buscarDocenteSuper"
+            type="text"
+            v-model.trim="filtroBusquedaDocente"
+            placeholder="Ej. Pérez, 12345678..."
+          />
+        </div>
+      </div>
+
+      <div v-if="periodosAcademicos.length === 0" class="alert-waiting" style="margin-bottom: 12px;">
+        No hay períodos académicos registrados todavía en <code>periodos_academicos</code>.
+      </div>
+
+      <div v-if="docentesFiltradosGobernanza.length === 0" class="proposal-item" style="margin-bottom: 0;">
+        <p class="subtitle" style="margin-bottom: 0;">
+          No se encontraron docentes con ese criterio de búsqueda.
+        </p>
+      </div>
+
+      <div v-else>
+        <div
+          v-for="doc in docentesFiltradosGobernanza"
+          :key="doc.id"
+          class="proposal-item"
+          style="margin-bottom: 10px;"
+        >
+          <div style="display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: flex-start;">
+            <div>
+              <strong style="font-size: 0.98rem;">{{ doc.nombre }} {{ doc.apellido }}</strong>
+              <span v-if="doc.es_superusuario" class="role-tag" style="margin-top: 0; margin-left: 6px;">
+                Superusuario
+              </span>
+              <div style="font-size: 0.84rem; color: #475569; margin-top: 2px;">
+                Cédula: {{ doc.cedula }} — Correo: {{ doc.correo }}
+              </div>
+              <div
+                v-if="Array.isArray(doc.titulos_academicos) && doc.titulos_academicos.length > 0"
+                style="font-size: 0.82rem; color: #64748b; margin-top: 2px;"
+              >
+                Títulos: {{ doc.titulos_academicos.join(', ') }}
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top: 10px;">
+            <span style="font-size: 0.82rem; font-weight: 600; color: #334155;">
+              Cargos activos en este período:
+            </span>
+
+            <div
+              v-if="obtenerRolesDeDocenteEnPeriodo(doc.id, periodoSuperusuarioId).length > 0"
+              style="margin-top: 4px; display: flex; flex-wrap: wrap; gap: 6px;"
+            >
+              <span
+                v-for="asig in obtenerRolesDeDocenteEnPeriodo(doc.id, periodoSuperusuarioId)"
+                :key="asig.id"
+                class="role-tag badge-aprobado"
+                style="margin-top: 0; display: inline-flex; align-items: center; gap: 6px;"
+              >
+                {{ textoCargo(asig.cargo) }}
+                <button
+                  type="button"
+                  title="Quitar este cargo"
+                  :disabled="procesandoRolDocenteId === doc.id"
+                  style="background: transparent; border: none; color: #991b1b; font-weight: 700; cursor: pointer; padding: 0 2px; font-size: 0.95rem;"
+                  @click="revocarAsignacionRol(asig, doc)"
+                >
+                  ×
+                </button>
+              </span>
+            </div>
+            <span v-else style="font-size: 0.82rem; color: #64748b; margin-left: 4px;">
+              Sin cargos asignados en este período.
+            </span>
+          </div>
+
+          <div class="action-row" style="margin-top: 10px; align-items: center;">
+            <button
+              type="button"
+              class="btn btn-success"
+              :disabled="procesandoRolDocenteId === doc.id || !periodoSuperusuarioId || docenteTieneCargoEnPeriodo(doc.id, 'jefe_programa', periodoSuperusuarioId)"
+              @click="asignarCargoGobernanza(doc, 'jefe_programa', periodoSuperusuarioId)"
+            >
+              {{ docenteTieneCargoEnPeriodo(doc.id, 'jefe_programa', periodoSuperusuarioId) ? '✓ Jefe de Programa' : '+ Asignar Jefe de Programa' }}
+            </button>
+
+            <button
+              type="button"
+              class="btn btn-success"
+              :disabled="procesandoRolDocenteId === doc.id || !periodoSuperusuarioId || docenteTieneCargoEnPeriodo(doc.id, 'jefe_subprograma', periodoSuperusuarioId)"
+              @click="asignarCargoGobernanza(doc, 'jefe_subprograma', periodoSuperusuarioId)"
+            >
+              {{ docenteTieneCargoEnPeriodo(doc.id, 'jefe_subprograma', periodoSuperusuarioId) ? '✓ Jefe de Subprograma' : '+ Asignar Jefe de Subprograma' }}
+            </button>
+          </div>
+
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px;">
+            <select
+              v-model="cargoExtraSeleccionado[doc.id]"
+              style="width: auto; min-width: 220px; padding: 7px 10px; font-size: 0.85rem;"
+            >
+              <option value="docente_proyecto_grado">Docente de Proyecto de Grado</option>
+              <option value="comision_jurado">Miembro de Comisión / Jurado</option>
+              <option value="docente_trabajo_grado">Docente de Trabajo de Grado</option>
+            </select>
+
+            <button
+              type="button"
+              class="btn btn-secondary"
+              style="width: auto;"
+              :disabled="procesandoRolDocenteId === doc.id || !periodoSuperusuarioId"
+              @click="asignarCargoGobernanza(doc, cargoExtraSeleccionado[doc.id], periodoSuperusuarioId)"
+            >
+              + Asignar otro cargo
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

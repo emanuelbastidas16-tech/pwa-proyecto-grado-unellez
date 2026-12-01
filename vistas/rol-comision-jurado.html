@@ -1,0 +1,116 @@
+<div v-if="esDocenteComision" style="margin-top: 20px;">
+  <hr class="divider" />
+  <h3 style="margin-bottom: 6px;">Evaluación de Comisión / Jurado</h3>
+  <p class="subtitle">
+    Haz clic en un estudiante de la lista para ver y dictaminar las propuestas enviadas por el docente de proyecto de grado.
+  </p>
+
+  <p v-if="cargandoPropuestasComision" class="subtitle">
+    Cargando estudiantes y propuestas para comisión...
+  </p>
+
+  <div v-else-if="estudiantesConPropuestasComision.length === 0" class="proposal-item">
+    <p class="subtitle" style="margin-bottom: 0;">
+      No hay estudiantes con propuestas pendientes en etapa de comisión en este momento.
+    </p>
+  </div>
+
+  <div v-else class="student-list-grid">
+    <div
+      v-for="estCom in estudiantesConPropuestasComision"
+      :key="estCom.estudiante_id"
+      class="student-thread-item"
+    >
+      <button
+        type="button"
+        class="student-select-btn"
+        :class="{ active: estudianteComisionSeleccionadoId === estCom.estudiante_id }"
+        @click="seleccionarEstudianteComision(estCom.estudiante_id)"
+      >
+        <div>
+          <strong style="font-size: 0.98rem;">{{ estCom.nombreCompleto }}</strong>
+          <div style="font-size: 0.84rem; color: #475569; margin-top: 2px;">
+            <span v-if="estCom.estudianteCedula">Cédula: {{ estCom.estudianteCedula }}</span>
+            <span v-if="estCom.estudianteCedula && estCom.codigoSeccion"> — </span>
+            <span v-if="estCom.codigoSeccion">Sección: {{ estCom.codigoSeccion }}</span>
+          </div>
+        </div>
+        <span class="role-tag badge-pendiente" style="margin-top: 0;">
+          {{ estCom.propuestas.length }} {{ estCom.propuestas.length === 1 ? 'propuesta' : 'propuestas' }}
+        </span>
+      </button>
+
+      <!-- Propuestas del estudiante seleccionado en Comisión -->
+      <div
+        v-if="estudianteComisionSeleccionadoId === estCom.estudiante_id"
+        class="student-proposals-panel"
+      >
+        <div
+          v-for="(propCom, idxCom) in estCom.propuestas"
+          :key="propCom.id"
+          class="proposal-item"
+          style="margin-bottom: 10px;"
+        >
+          <div style="display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <strong>Propuesta {{ propCom.numero_propuesta || (idxCom + 1) }} — {{ propCom.titulo }}</strong>
+            <div>
+              <span class="role-tag badge-pendiente" style="margin-top: 0;">
+                Ronda {{ propCom.ronda }}
+              </span>
+              <span
+                v-if="propCom.a_destiempo"
+                class="role-tag badge-rechazado"
+                style="margin-top: 0;"
+              >
+                A destiempo
+              </span>
+            </div>
+          </div>
+
+          <p style="font-size: 0.92rem; color: #1e293b; margin-top: 8px; line-height: 1.45;">
+            {{ propCom.descripcion }}
+          </p>
+
+          <div class="field" style="margin-top: 12px; margin-bottom: 8px;">
+            <label :for="'obsComision_' + propCom.id">Observación / Dictamen de la comisión</label>
+            <textarea
+              :id="'obsComision_' + propCom.id"
+              rows="2"
+              v-model.trim="observacionesComision[propCom.id]"
+              placeholder="Escribe las observaciones o modificaciones solicitadas por la comisión..."
+            ></textarea>
+          </div>
+
+          <div class="action-row">
+            <button
+              type="button"
+              class="btn btn-success"
+              :disabled="evaluandoComisionId === propCom.id"
+              @click="evaluarPropuestaComision(propCom, 'aprobado')"
+            >
+              {{ evaluandoComisionId === propCom.id ? 'Guardando...' : 'Aprobar' }}
+            </button>
+
+            <button
+              type="button"
+              class="btn btn-secondary"
+              :disabled="evaluandoComisionId === propCom.id"
+              @click="evaluarPropuestaComision(propCom, 'aprobado_con_modificacion')"
+            >
+              {{ evaluandoComisionId === propCom.id ? 'Guardando...' : 'Aprobar con modificación' }}
+            </button>
+
+            <button
+              type="button"
+              class="btn btn-danger"
+              :disabled="evaluandoComisionId === propCom.id"
+              @click="evaluarPropuestaComision(propCom, 'rechazado')"
+            >
+              {{ evaluandoComisionId === propCom.id ? 'Guardando...' : 'Rechazar' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
