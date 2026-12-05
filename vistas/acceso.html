@@ -102,7 +102,7 @@
             id="docTituloInput"
             type="text"
             v-model.trim="nuevoTituloDocente"
-            placeholder="Ej. Ingeniero en Informática, Magíster..."
+            placeholder="Ej. Ingeniero en Informática, Licenciado..."
             :required="formRegistroDocente.titulos_academicos.length === 0"
             @keydown.enter.prevent="agregarTituloDocente"
           />
@@ -213,23 +213,23 @@
 
       <form @submit.prevent="registrarEstudiante">
         <div class="field">
-          <label for="estNombre">Nombres</label>
+          <label for="estNombre">Nombre</label>
           <input
             id="estNombre"
             type="text"
             v-model.trim="formRegistroEstudiante.nombre"
-            placeholder="Ej. Carlos Andrés"
+            placeholder="Ej. Carlos"
             required
           />
         </div>
 
         <div class="field">
-          <label for="estApellido">Apellidos</label>
+          <label for="estApellido">Apellido</label>
           <input
             id="estApellido"
             type="text"
             v-model.trim="formRegistroEstudiante.apellido"
-            placeholder="Ej. Mendoza Silva"
+            placeholder="Ej. Mendoza"
             required
           />
         </div>
@@ -262,8 +262,8 @@
             id="estPassword"
             type="password"
             v-model="formRegistroEstudiante.password"
-            placeholder="Mínimo 6 caracteres"
-            minlength="6"
+            placeholder="Mínimo 8 caracteres"
+            minlength="8"
             required
           />
         </div>

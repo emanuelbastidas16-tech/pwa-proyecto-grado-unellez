@@ -74,15 +74,15 @@
   <!-- Formulario para enviar las propuestas -->
   <div v-if="puedeEnviarNuevaPropuesta" class="proposal-form-box">
     <h3 style="margin-bottom: 6px;">
-      {{ propuestasEstudiante.length === 0 ? 'Registrar propuestas de título (Ronda 1)' : 'Registrar nuevas propuestas de reemplazo (Ronda ' + siguienteRondaEstudiante + ')' }}
+      {{ propuestasPrincipalesEstudiante.length === 0 ? 'Registrar propuestas de título (Ronda 1)' : 'Registrar nuevas propuestas de reemplazo (Ronda ' + siguienteRondaEstudiante + ')' }}
     </h3>
 
-    <p class="subtitle" v-if="propuestasEstudiante.length === 0">
+    <p class="subtitle" v-if="propuestasPrincipalesEstudiante.length === 0">
       Debes ingresar obligatoriamente <strong>3 propuestas</strong> (Propuesta 1, Propuesta 2 y Propuesta 3). Si deseas, puedes añadir más propuestas adicionales.
     </p>
     <p class="subtitle" v-else>
       Tienes <strong>{{ propuestasNoRechazadasEstudiante.length }}</strong>
-      {{ propuestasNoRechazadasEstudiante.length === 1 ? 'propuesta activa o aprobada' : 'propuestas activas o aprobadas' }}.
+      {{ propuestasNoRechazadasEstudiante.length === 1 ? 'propuesta activa' : 'propuestas activas' }}.
       Puedes registrar <strong>{{ cupoReemplazoPropuestas }}</strong>
       {{ cupoReemplazoPropuestas === 1 ? 'nueva propuesta obligatoria' : 'nuevas propuestas obligatorias' }}
       para completar tus 3 propuestas (manteniendo el historial de las anteriores).
@@ -178,9 +178,19 @@
       v-for="(prop, idx) in propuestasEstudiante"
       :key="prop.id"
       class="proposal-item"
+      :style="prop.propuesta_padre_id ? 'margin-left: 16px; border-left: 3px solid #0d9488; background: #f8fafc;' : ''"
     >
       <div style="display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: center;">
-        <strong>Propuesta {{ idx + 1 }} — {{ prop.titulo }}</strong>
+        <div>
+          <strong>Propuesta {{ obtenerCodigoPropuesta(prop, idx) }} — {{ prop.titulo }}</strong>
+          <span
+            v-if="prop.propuesta_padre_id"
+            class="role-tag badge-modificacion"
+            style="margin-top: 0; margin-left: 6px;"
+          >
+            Modificada
+          </span>
+        </div>
         <div>
           <span
             class="role-tag"
@@ -220,6 +230,75 @@
         style="background: #f0fdfa; border-left: 3px solid #0d9488; padding: 8px 10px; margin-top: 8px; font-size: 0.86rem; color: #115e59;"
       >
         <strong>Dictamen / Observación de la comisión:</strong> {{ prop.observacion_comision }}
+      </div>
+
+      <!-- Botón y formulario para agregar propuesta modificada según los votos de modificación recibidos -->
+      <div v-if="puedeAgregarPropuestaModificada(prop)" style="margin-top: 10px;">
+        <button
+          type="button"
+          class="btn btn-primary"
+          style="width: auto; padding: 6px 12px; font-size: 0.85rem;"
+          @click="alternarFormularioModificada(prop)"
+        >
+          {{ Number(propuestaModificadaAbiertaId) === Number(prop.id)
+            ? 'Cerrar formulario de modificación'
+            : `Agregar propuesta modificada (${obtenerCupoRestanteModificadas(prop)} ${obtenerCupoRestanteModificadas(prop) === 1 ? 'disponible' : 'disponibles'})` }}
+        </button>
+
+        <div
+          v-if="Number(propuestaModificadaAbiertaId) === Number(prop.id)"
+          class="proposal-form-box"
+          style="margin-top: 10px; background: #ffffff; border-color: #0284c7;"
+        >
+          <h4 style="margin-bottom: 6px; color: #0c4a6e;">
+            Nueva propuesta modificada: Propuesta {{ obtenerEtiquetaSiguienteModificada(prop, idx) }}
+          </h4>
+          <p class="subtitle" style="margin-bottom: 10px;">
+            Al enviarla, irá directamente a <strong>Defensa presencial</strong> sin pasar nuevamente por primer ni segundo filtro.
+          </p>
+
+          <div class="field">
+            <label :for="'tituloMod_' + prop.id">Título de la propuesta modificada</label>
+            <input
+              :id="'tituloMod_' + prop.id"
+              type="text"
+              v-model.trim="borradorPropuestaModificada.titulo"
+              placeholder="Escribe el título corregido de tu propuesta..."
+              required
+            />
+          </div>
+
+          <div class="field" style="margin-bottom: 10px;">
+            <label :for="'descMod_' + prop.id">Descripción de la propuesta modificada</label>
+            <textarea
+              :id="'descMod_' + prop.id"
+              rows="3"
+              maxlength="500"
+              v-model.trim="borradorPropuestaModificada.descripcion"
+              placeholder="Describe la versión modificada atendiendo las observaciones (máx. 500 caracteres)..."
+              required
+            ></textarea>
+          </div>
+
+          <div class="action-row">
+            <button
+              type="button"
+              class="btn btn-success"
+              :disabled="guardandoPropuestaModificada"
+              @click="guardarPropuestaModificada(prop, idx)"
+            >
+              {{ guardandoPropuestaModificada ? 'Enviando a Defensa Presencial...' : 'Enviar propuesta modificada a Defensa Presencial' }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              :disabled="guardandoPropuestaModificada"
+              @click="alternarFormularioModificada(prop)"
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </div>

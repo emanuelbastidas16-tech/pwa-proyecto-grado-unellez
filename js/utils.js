@@ -39,16 +39,65 @@ window.AppUtils = {
     const mapaNumero = new Map();
     for (const [estudianteId, lista] of agrupadas.entries()) {
       const ordenadas = window.AppUtils.ordenarPropuestasCronologicamente(lista);
-      ordenadas.forEach((p, idx) => {
-        mapaNumero.set(p.id, idx + 1);
+      const principales = ordenadas.filter(p => !p.propuesta_padre_id);
+      const derivadas = ordenadas.filter(p => Boolean(p.propuesta_padre_id));
+
+      const etiquetaPorId = new Map();
+      principales.forEach((p, idx) => {
+        const num = String(idx + 1);
+        etiquetaPorId.set(p.id, num);
+        mapaNumero.set(p.id, num);
       });
-      agrupadas.set(
-        estudianteId,
-        ordenadas.map((p, idx) => ({
+
+      const contadorHijosPorPadre = new Map();
+      const hijosPorPadre = new Map();
+
+      for (const h of derivadas) {
+        const padreId = h.propuesta_padre_id;
+        const baseEtiqueta = etiquetaPorId.get(padreId);
+        const siguienteIdx = (contadorHijosPorPadre.get(padreId) || 0) + 1;
+        contadorHijosPorPadre.set(padreId, siguienteIdx);
+
+        const etiquetaHija = baseEtiqueta
+          ? `${baseEtiqueta}.${siguienteIdx}`
+          : `${principales.length + siguienteIdx}`;
+
+        etiquetaPorId.set(h.id, etiquetaHija);
+        mapaNumero.set(h.id, etiquetaHija);
+
+        if (!hijosPorPadre.has(padreId)) {
+          hijosPorPadre.set(padreId, { padreId, items: [] });
+        }
+        hijosPorPadre.get(padreId).items.push({
+          ...h,
+          numero_propuesta: etiquetaHija,
+          es_propuesta_modificada: true
+        });
+      }
+
+      const listaOrdenadaConDerivadas = [];
+      const padresInsertados = new Set();
+
+      for (const p of principales) {
+        padresInsertados.add(p.id);
+        listaOrdenadaConDerivadas.push({
           ...p,
-          numero_propuesta: idx + 1
-        }))
-      );
+          numero_propuesta: etiquetaPorId.get(p.id),
+          es_propuesta_modificada: false
+        });
+        const bloqueHijos = hijosPorPadre.get(p.id);
+        if (bloqueHijos) {
+          listaOrdenadaConDerivadas.push(...bloqueHijos.items);
+        }
+      }
+
+      for (const [padreId, bloqueHijos] of hijosPorPadre.entries()) {
+        if (!padresInsertados.has(padreId)) {
+          listaOrdenadaConDerivadas.push(...bloqueHijos.items);
+        }
+      }
+
+      agrupadas.set(estudianteId, listaOrdenadaConDerivadas);
     }
 
     return { mapaNumero, agrupadas };

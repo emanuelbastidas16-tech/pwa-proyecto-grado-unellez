@@ -2,11 +2,18 @@ window.ModuloEstudiante = {
   data() {
     return {
       propuestasEstudiante: [],
+      conteoVotosModificacionPorPropuesta: {},
       cargandoPropuestas: false,
       guardandoPropuesta: false,
       avanzandoDefensa: false,
       errorPropuesta: '',
       mensajePropuestaOk: '',
+      propuestaModificadaAbiertaId: null,
+      borradorPropuestaModificada: {
+        titulo: '',
+        descripcion: ''
+      },
+      guardandoPropuestaModificada: false,
       borradoresPropuestas: window.AppUtils && typeof window.AppUtils.crearBorradoresIniciales === 'function'
         ? window.AppUtils.crearBorradoresIniciales()
         : Array.from({ length: 3 }, () => ({ titulo: '', descripcion: '' }))
@@ -28,8 +35,11 @@ window.ModuloEstudiante = {
       if (Number.isNaN(limite.getTime())) return false;
       return new Date() > limite;
     },
+    propuestasPrincipalesEstudiante() {
+      return this.propuestasEstudiante.filter(p => !p.propuesta_padre_id);
+    },
     propuestasNoRechazadasEstudiante() {
-      return this.propuestasEstudiante.filter(p => p.estatus !== 'rechazado');
+      return this.propuestasPrincipalesEstudiante.filter(p => p.estatus !== 'rechazado');
     },
     propuestasAprobadasComisionEstudiante() {
       return this.propuestasEstudiante.filter(
@@ -55,16 +65,16 @@ window.ModuloEstudiante = {
       return this.propuestasAprobadasComisionEstudiante.length > 0;
     },
     tienePropuestasRechazadasEstudiante() {
-      return this.propuestasEstudiante.some(p => p.estatus === 'rechazado');
+      return this.propuestasPrincipalesEstudiante.some(p => p.estatus === 'rechazado');
     },
     cupoReemplazoPropuestas() {
-      if (!this.propuestasEstudiante.length) return this.minPropuestasObligatorias;
+      if (!this.propuestasPrincipalesEstudiante.length) return this.minPropuestasObligatorias;
       const faltantesParaTres =
         this.minPropuestasObligatorias - this.propuestasNoRechazadasEstudiante.length;
       return Math.max(1, faltantesParaTres);
     },
     numeroInicialNuevaPropuesta() {
-      return this.propuestasEstudiante.length + 1;
+      return this.propuestasPrincipalesEstudiante.length + 1;
     },
     siguienteRondaEstudiante() {
       if (!this.propuestasEstudiante.length) return 1;
@@ -73,7 +83,7 @@ window.ModuloEstudiante = {
     puedeEnviarNuevaPropuesta() {
       if (this.cargandoPropuestas) return true;
       if (this.yaEstaEnDefensaPresencial) return false;
-      if (!this.propuestasEstudiante.length) return true;
+      if (!this.propuestasPrincipalesEstudiante.length) return true;
 
       return this.propuestasNoRechazadasEstudiante.length < this.minPropuestasObligatorias;
     },
@@ -91,11 +101,15 @@ window.ModuloEstudiante = {
   methods: {
     limpiarContextoEstudiante() {
       this.propuestasEstudiante = [];
+      this.conteoVotosModificacionPorPropuesta = {};
       this.cargandoPropuestas = false;
       this.guardandoPropuesta = false;
       this.avanzandoDefensa = false;
       this.errorPropuesta = '';
       this.mensajePropuestaOk = '';
+      this.propuestaModificadaAbiertaId = null;
+      this.borradorPropuestaModificada = { titulo: '', descripcion: '' };
+      this.guardandoPropuestaModificada = false;
       if (window.AppUtils && typeof window.AppUtils.crearBorradoresIniciales === 'function') {
         this.borradoresPropuestas = window.AppUtils.crearBorradoresIniciales();
       } else {
@@ -124,6 +138,145 @@ window.ModuloEstudiante = {
       });
     },
 
+    async cargarConteoVotosModificacion(propuestasIds = []) {
+      if (!propuestasIds.length) {
+        this.conteoVotosModificacionPorPropuesta = {};
+        return;
+      }
+
+      const idsLimpios = propuestasIds
+        .map(id => Number(id))
+        .filter(id => Number.isInteger(id) && id > 0);
+
+      if (!idsLimpios.length) {
+        this.conteoVotosModificacionPorPropuesta = {};
+        return;
+      }
+
+      const { data, error } = await window.sbClient.rpc(
+        'contar_votos_modificacion_mis_propuestas',
+        { p_propuestas_ids: idsLimpios }
+      );
+
+      if (error) {
+        console.warn('No se pudo consultar el conteo de votos de modificación:', error);
+        return;
+      }
+
+      const mapa = {};
+      (data || []).forEach(fila => {
+        mapa[Number(fila.propuesta_id)] = Number(fila.cantidad_modificacion) || 0;
+      });
+      this.conteoVotosModificacionPorPropuesta = mapa;
+    },
+
+    obtenerCodigoPropuesta(prop, idx = 0) {
+      if (prop?.numero_propuesta !== undefined && prop?.numero_propuesta !== null) {
+        return String(prop.numero_propuesta);
+      }
+      return String(idx + 1);
+    },
+
+    obtenerMaximoPropuestasModificadas(prop) {
+      if (!prop || prop.propuesta_padre_id) return 0;
+      if (prop.estatus !== 'aprobado_con_modificacion') return 0;
+
+      const votosMod = Number(this.conteoVotosModificacionPorPropuesta[Number(prop.id)] || 0);
+      return Math.max(votosMod, 1);
+    },
+
+    obtenerCantidadModificadasEnviadas(propuestaId) {
+      return this.propuestasEstudiante.filter(
+        p => Number(p.propuesta_padre_id) === Number(propuestaId)
+      ).length;
+    },
+
+    obtenerCupoRestanteModificadas(prop) {
+      const maximo = this.obtenerMaximoPropuestasModificadas(prop);
+      if (maximo <= 0) return 0;
+      const enviadas = this.obtenerCantidadModificadasEnviadas(prop.id);
+      return Math.max(0, maximo - enviadas);
+    },
+
+    puedeAgregarPropuestaModificada(prop) {
+      return this.obtenerCupoRestanteModificadas(prop) > 0;
+    },
+
+    obtenerEtiquetaSiguienteModificada(prop, idx = 0) {
+      const codigoBase = this.obtenerCodigoPropuesta(prop, idx);
+      const cantidadHijas = this.obtenerCantidadModificadasEnviadas(prop.id);
+      return `${codigoBase}.${cantidadHijas + 1}`;
+    },
+
+    alternarFormularioModificada(prop) {
+      this.errorPropuesta = '';
+      if (Number(this.propuestaModificadaAbiertaId) === Number(prop.id)) {
+        this.propuestaModificadaAbiertaId = null;
+        this.borradorPropuestaModificada = { titulo: '', descripcion: '' };
+        return;
+      }
+
+      this.propuestaModificadaAbiertaId = prop.id;
+      this.borradorPropuestaModificada = {
+        titulo: prop.titulo || '',
+        descripcion: prop.descripcion || ''
+      };
+    },
+
+    async guardarPropuestaModificada(propPadre, idxPadre = 0) {
+      this.errorPropuesta = '';
+      this.mensajePropuestaOk = '';
+
+      if (!this.usuarioAuth?.id || !propPadre?.id) return;
+      if (!this.puedeAgregarPropuestaModificada(propPadre)) {
+        this.errorPropuesta = 'Ya alcanzaste el límite de propuestas modificadas permitido para esta propuesta.';
+        return;
+      }
+
+      const titulo = (this.borradorPropuestaModificada.titulo || '').trim();
+      const descripcion = (this.borradorPropuestaModificada.descripcion || '').trim();
+      const codigoDerivado = this.obtenerEtiquetaSiguienteModificada(propPadre, idxPadre);
+
+      if (!titulo || !descripcion) {
+        this.errorPropuesta = `Debes completar el título y la descripción de la Propuesta ${codigoDerivado}.`;
+        return;
+      }
+
+      this.guardandoPropuestaModificada = true;
+      try {
+        const nuevaModificada = {
+          estudiante_id: this.usuarioAuth.id,
+          propuesta_padre_id: propPadre.id,
+          titulo,
+          descripcion,
+          ronda: propPadre.ronda || 1,
+          etapa_actual: 'defensa_presencial',
+          fase_votacion: 'defensa_presencial',
+          estatus: 'pendiente',
+          a_destiempo: this.entregaSeriaADestiempo
+        };
+
+        const { error } = await window.sbClient
+          .from('propuestas')
+          .insert([nuevaModificada]);
+
+        if (error) {
+          console.error('Error guardando propuesta modificada:', error);
+          this.errorPropuesta = `No se pudo guardar la propuesta modificada: ${error.message}`;
+          return;
+        }
+
+        this.propuestaModificadaAbiertaId = null;
+        this.borradorPropuestaModificada = { titulo: '', descripcion: '' };
+        this.mensajePropuestaOk =
+          `La Propuesta ${codigoDerivado} fue registrada y enviada directamente a Defensa Presencial.`;
+
+        await this.cargarPropuestasEstudiante(this.usuarioAuth.id);
+      } finally {
+        this.guardandoPropuestaModificada = false;
+      }
+    },
+
     agregarBloquePropuesta() {
       this.borradoresPropuestas.push({ titulo: '', descripcion: '' });
     },
@@ -135,7 +288,7 @@ window.ModuloEstudiante = {
 
     prepararBorradoresEstudiante() {
       if (!this.puedeEnviarNuevaPropuesta) return;
-      const cantidad = this.propuestasEstudiante.length === 0
+      const cantidad = this.propuestasPrincipalesEstudiante.length === 0
         ? this.minPropuestasObligatorias
         : this.cupoReemplazoPropuestas;
 
@@ -160,11 +313,20 @@ window.ModuloEstudiante = {
       if (error) {
         console.error('Error cargando propuestas del estudiante:', error);
       } else {
-        const ordenadas = this.ordenarCronologicamenteSeguro(data || []);
-        this.propuestasEstudiante = ordenadas.map((p, idx) => ({
-          ...p,
-          numero_propuesta: idx + 1
-        }));
+        const filas = data || [];
+        await this.cargarConteoVotosModificacion(filas.map(p => p.id));
+
+        if (window.AppUtils && typeof window.AppUtils.construirMapaNumeracionPorEstudiante === 'function') {
+          const { agrupadas } = window.AppUtils.construirMapaNumeracionPorEstudiante(filas);
+          this.propuestasEstudiante = agrupadas.get(estudianteId) || [];
+        } else {
+          const ordenadas = this.ordenarCronologicamenteSeguro(filas);
+          this.propuestasEstudiante = ordenadas.map((p, idx) => ({
+            ...p,
+            numero_propuesta: String(idx + 1),
+            es_propuesta_modificada: Boolean(p.propuesta_padre_id)
+          }));
+        }
         this.prepararBorradoresEstudiante();
       }
       this.cargandoPropuestas = false;
@@ -180,7 +342,7 @@ window.ModuloEstudiante = {
         return;
       }
 
-      const requeridasObligatorias = this.propuestasEstudiante.length === 0
+      const requeridasObligatorias = this.propuestasPrincipalesEstudiante.length === 0
         ? this.minPropuestasObligatorias
         : this.cupoReemplazoPropuestas;
 
