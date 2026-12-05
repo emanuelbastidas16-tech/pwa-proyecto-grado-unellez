@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pwa-pg-unellez-v8';
+const CACHE_NAME = 'pwa-pg-unellez-v9';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

@@ -1,208 +1,167 @@
-<div v-if="esDocenteDeSeccion">
-  <!-- Secciones asignadas por el Jefe de Subprograma -->
-  <div v-if="seccionesDocente.length > 0" style="margin-top: 14px;">
-    <p><strong>Mis secciones asignadas:</strong></p>
-    <p class="subtitle" style="margin-bottom: 8px;">
-      Haz clic en una sección para ver sus opciones y sus estudiantes con propuestas pendientes.
-    </p>
+<div v-if="esDocenteDeSeccion" class="subpanel-rol">
+  <hr class="divider" />
 
-    <div
-      v-for="sec in seccionesDocente"
-      :key="sec.id"
-      class="section-link-box"
-      :class="{ active: seccionSeleccionadaId === sec.id }"
-    >
-      <button
-        type="button"
-        class="section-header-btn"
-        @click="seleccionarSeccionDocente(sec.id)"
-      >
-        <div>
-          <strong>Sección: {{ sec.codigo_seccion }}</strong>
-          <span style="color: #64748b; font-size: 0.85rem;"> (Período ID: {{ sec.periodo_id }})</span>
-        </div>
-        <span class="role-tag" style="margin-top: 0;">
-          {{ contarEstudiantesSeccion(sec.id) }} {{ contarEstudiantesSeccion(sec.id) === 1 ? 'estudiante' : 'estudiantes' }}
-        </span>
-      </button>
-
-      <!-- Estado actual de fecha límite + botón para abrir el selector solo al oprimirlo -->
-      <div v-if="seccionSeleccionadaId === sec.id" class="deadline-box">
-        <div>
-          <strong>Fecha límite de entrega:</strong>
-          <span v-if="sec.fecha_limite" style="margin-left: 4px;">{{ formatearFecha(sec.fecha_limite) }}</span>
-          <span v-else style="color: #64748b; margin-left: 4px;">No establecida</span>
-          <span
-            v-if="sec.fecha_limite && new Date() > new Date(sec.fecha_limite)"
-            class="role-tag badge-rechazado"
-            style="margin-top: 0; margin-left: 6px;"
-          >
-            Plazo cumplido (entregas a destiempo)
-          </span>
-        </div>
-
-        <div class="action-row" style="margin-top: 8px;">
-          <button
-            type="button"
-            class="btn btn-secondary"
-            @click="alternarEdicionFechaSeccion(sec)"
-          >
-            {{ editandoFechaSeccionId === sec.id ? 'Cerrar opción de fecha límite' : (sec.fecha_limite ? 'Cambiar fecha límite' : 'Establecer fecha límite') }}
-          </button>
-        </div>
-
-        <div v-if="editandoFechaSeccionId === sec.id" style="margin-top: 10px;">
-          <div class="field" style="margin-bottom: 8px;">
-            <label :for="'fechaLimite_' + sec.id" style="font-size: 0.82rem; margin-bottom: 4px;">
-              Selecciona la fecha y hora límite de entrega:
-            </label>
-            <input
-              :id="'fechaLimite_' + sec.id"
-              type="datetime-local"
-              v-model="fechasLimiteEdicion[sec.id]"
-            />
-          </div>
-
-          <div class="action-row" style="margin-top: 6px;">
-            <button
-              type="button"
-              class="btn btn-success"
-              :disabled="guardandoFechaSeccionId === sec.id"
-              @click="guardarFechaLimiteSeccion(sec)"
-            >
-              {{ guardandoFechaSeccionId === sec.id ? 'Guardando fecha...' : 'Guardar fecha límite' }}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div v-if="sec.token_acceso" style="margin-top: 10px; font-size: 0.85rem;">
-        <span style="color: #334155;">Enlace de inscripción para WhatsApp:</span>
-        <div style="background: #ffffff; border: 1px dashed #94a3b8; padding: 6px 8px; border-radius: 5px; margin-top: 4px; word-break: break-all; font-family: monospace;">
-          {{ construirEnlaceSeccion(sec.token_acceso) }}
-        </div>
-        <div class="action-row" style="margin-top: 8px;">
-          <button
-            type="button"
-            class="btn btn-success"
-            @click="enviarEnlacePorWhatsapp(sec)"
-          >
-            Enviar por WhatsApp
-          </button>
-        </div>
-      </div>
+  <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem;">
+    <div>
+      <h3 style="margin: 0;">Panel del Docente de Proyecto de Grado</h3>
+      <p class="subtitle" style="margin: 0.25rem 0 0 0;">
+        Gestiona tus secciones asignadas, evalúa propuestas en primer filtro y consulta el historial completo de tus alumnos.
+      </p>
     </div>
-  </div>
 
-  <!-- Botón para ver el historial de propuestas de todos los alumnos -->
-  <div style="margin-top: 16px;">
     <button
       type="button"
       class="btn btn-secondary"
       @click="alternarHistorialDocente"
     >
-      {{ mostrarHistorialDocente ? 'Ocultar historial de propuestas' : 'Ver historial de propuestas de alumnos' }}
+      {{ mostrarHistorialDocente ? 'Ocultar historial de alumnos' : 'Historial de propuestas por alumno' }}
     </button>
   </div>
 
-  <!-- Panel de historial de todos los estudiantes -->
-  <div v-if="mostrarHistorialDocente" style="margin-top: 14px;">
-    <div class="proposal-form-box" style="margin-bottom: 0;">
-      <h3 style="margin-bottom: 6px;">Historial de propuestas por estudiante</h3>
-      <p class="subtitle">
-        Selecciona un estudiante de la lista para ver todo su historial de propuestas y estados.
-      </p>
+  <!-- SECCIÓN A: HISTORIAL DE PROPUESTAS POR ALUMNO (CON VOTACIONES DE COMISIÓN) -->
+  <div
+    v-if="mostrarHistorialDocente"
+    style="margin-bottom: 1.5rem; padding: 1rem; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px;"
+  >
+    <h4 style="margin-top: 0; color: #0f3d6e;">Historial de propuestas por alumno</h4>
+    <p class="subtitle" style="margin-bottom: 0.85rem;">
+      Selecciona un estudiante para revisar todas sus propuestas registradas y consultar las votaciones individuales emitidas por los miembros de la comisión.
+    </p>
 
-      <p v-if="cargandoHistorialDocente" class="subtitle" style="margin-bottom: 0;">
-        Cargando lista de estudiantes e historial...
-      </p>
+    <div v-if="cargandoHistorialDocente" class="info-list">
+      <p class="subtitle" style="margin-bottom: 0;">Cargando historial de estudiantes...</p>
+    </div>
 
-      <div v-else-if="estudiantesHistorialDocente.length === 0" class="proposal-item" style="margin-bottom: 0;">
-        <p class="subtitle" style="margin-bottom: 0;">
-          No hay estudiantes registrados en tus secciones asignadas.
-        </p>
-      </div>
+    <div v-else-if="estudiantesHistorialDocente.length === 0" class="info-list">
+      <p class="subtitle" style="margin-bottom: 0;">Aún no tienes estudiantes inscritos en tus secciones.</p>
+    </div>
 
-      <div v-else class="student-list-grid" style="margin-bottom: 0;">
+    <div v-else style="display: grid; gap: 0.65rem;">
+      <div
+        v-for="estHist in estudiantesHistorialDocente"
+        :key="estHist.id"
+        style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.75rem;"
+      >
         <div
-          v-for="estHist in estudiantesHistorialDocente"
-          :key="estHist.id"
-          class="student-thread-item"
+          style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; cursor: pointer;"
+          @click="seleccionarEstudianteHistorial(estHist.id)"
         >
-          <button
-            type="button"
-            class="student-select-btn"
-            :class="{ active: estudianteHistorialSeleccionadoId === estHist.id }"
-            @click="seleccionarEstudianteHistorial(estHist.id)"
-          >
-            <div>
-              <strong style="font-size: 0.98rem;">{{ estHist.nombreCompleto }}</strong>
-              <div style="font-size: 0.84rem; color: #475569; margin-top: 2px;">
-                Cédula: {{ estHist.cedula }} — Sección: {{ estHist.codigoSeccion }}
-              </div>
-            </div>
-            <span class="role-tag" style="margin-top: 0;">
+          <div>
+            <strong>{{ estHist.nombreCompleto }}</strong>
+            <span class="subtitle" style="margin-left: 0.4rem;">
+              (C.I. {{ estHist.cedula || 'S/N' }} · Sección: {{ estHist.codigoSeccion }})
+            </span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <span class="badge badge-pendiente">
               {{ estHist.propuestas.length }} {{ estHist.propuestas.length === 1 ? 'propuesta' : 'propuestas' }}
             </span>
-          </button>
+            <button type="button" class="btn btn-secondary" style="font-size: 0.82rem; padding: 0.3rem 0.65rem;">
+              {{ estudianteHistorialSeleccionadoId === estHist.id ? 'Ocultar' : 'Ver propuestas' }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Desglose de propuestas del estudiante seleccionado -->
+        <div
+          v-if="estudianteHistorialSeleccionadoId === estHist.id"
+          style="margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid #e2e8f0; display: grid; gap: 0.75rem;"
+        >
+          <p v-if="estHist.propuestas.length === 0" class="subtitle" style="margin: 0;">
+            Este estudiante aún no ha registrado propuestas.
+          </p>
 
           <div
-            v-if="estudianteHistorialSeleccionadoId === estHist.id"
-            class="student-proposals-panel"
+            v-for="prop in estHist.propuestas"
+            :key="prop.id"
+            style="padding: 0.85rem; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px;"
           >
-            <div v-if="estHist.propuestas.length === 0" class="proposal-item" style="margin-bottom: 0;">
-              <p class="subtitle" style="margin-bottom: 0;">
-                Este estudiante aún no ha registrado propuestas.
-              </p>
-            </div>
-
-            <div
-              v-for="(propHist, idxHist) in estHist.propuestas"
-              :key="propHist.id"
-              class="proposal-item"
-              style="margin-bottom: 10px;"
-            >
-              <div style="display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: center;">
-                <strong>Propuesta {{ propHist.numero_propuesta || (idxHist + 1) }} — {{ propHist.titulo }}</strong>
-                <div>
-                  <span
-                    class="role-tag"
-                    :class="claseBadgeEstatus(propHist.estatus)"
-                    style="margin-top: 0;"
-                  >
-                    {{ textoEstatus(propHist.estatus) }}
-                  </span>
-                  <span
-                    v-if="propHist.a_destiempo"
-                    class="role-tag badge-pendiente"
-                    style="margin-top: 0;"
-                  >
-                    A destiempo
-                  </span>
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; flex-wrap: wrap;">
+              <div>
+                <strong>Propuesta {{ prop.numero_propuesta }}: {{ prop.titulo }}</strong>
+                <div class="subtitle" style="font-size: 0.84rem; margin-top: 0.2rem;">
+                  Ronda {{ prop.ronda || 1 }} · Etapa: <strong>{{ textoEtapa(prop.etapa_actual) }}</strong>
+                  <span v-if="prop.a_destiempo" style="color: #b45309; font-weight: 600;"> · Entregada a destiempo</span>
                 </div>
               </div>
 
-              <p style="font-size: 0.9rem; color: #334155; margin-top: 8px; line-height: 1.45;">
-                {{ propHist.descripcion }}
-              </p>
+              <span class="badge" :class="claseBadgeEstatus(prop.estatus)">
+                {{ textoEstatus(prop.estatus) }}
+              </span>
+            </div>
 
-              <p style="font-size: 0.82rem; color: #64748b; margin-top: 8px;">
-                Ronda: <strong>{{ propHist.ronda }}</strong> | Etapa actual: <strong>{{ textoEtapa(propHist.etapa_actual) }}</strong>
-                <span v-if="propHist.creado_en"> | Enviada: {{ formatearFecha(propHist.creado_en) }}</span>
-              </p>
+            <p style="margin: 0.55rem 0 0 0; font-size: 0.92rem; color: #334155;">
+              {{ prop.descripcion }}
+            </p>
+
+            <p v-if="prop.observacion_docente" style="margin: 0.45rem 0 0 0; font-size: 0.85rem; color: #991b1b;">
+              <strong>Observación del docente (Primer filtro):</strong> {{ prop.observacion_docente }}
+            </p>
+
+            <p v-if="prop.observacion_comision" style="margin: 0.45rem 0 0 0; font-size: 0.85rem; color: #0f3d6e;">
+              <strong>Dictamen de la comisión:</strong> {{ prop.observacion_comision }}
+            </p>
+
+            <!-- Botón exclusivo para ver votaciones de los miembros de la comisión -->
+            <div style="margin-top: 0.75rem; padding-top: 0.65rem; border-top: 1px dashed #cbd5e1;">
+              <button
+                type="button"
+                class="btn btn-secondary"
+                style="font-size: 0.85rem; padding: 0.38rem 0.75rem;"
+                @click="alternarVotacionesPropuesta(prop.id)"
+              >
+                {{ votacionesAbiertasPropuesta[prop.id]
+                  ? 'Ocultar votaciones de los miembros de la comisión'
+                  : 'Ver votaciones de los miembros de la comisión' }}
+              </button>
 
               <div
-                v-if="propHist.observacion_docente"
-                style="background: #f0f9ff; border-left: 3px solid #0284c7; padding: 8px 10px; margin-top: 8px; font-size: 0.86rem; color: #0c4a6e;"
+                v-if="votacionesAbiertasPropuesta[prop.id]"
+                style="margin-top: 0.65rem; padding: 0.75rem; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px;"
               >
-                <strong>Observación del docente de sección:</strong> {{ propHist.observacion_docente }}
-              </div>
+                <p style="margin: 0 0 0.5rem 0; font-weight: 600; font-size: 0.88rem; color: #0f3d6e;">
+                  Registro confidencial de votos de la comisión ({{ (prop.votosComision || []).length }}):
+                </p>
 
-              <div
-                v-if="propHist.observacion_comision"
-                style="background: #f0fdfa; border-left: 3px solid #0d9488; padding: 8px 10px; margin-top: 8px; font-size: 0.86rem; color: #115e59;"
-              >
-                <strong>Dictamen / Observación de la comisión:</strong> {{ propHist.observacion_comision }}
+                <p
+                  v-if="!prop.votosComision || prop.votosComision.length === 0"
+                  class="subtitle"
+                  style="margin: 0; font-size: 0.85rem;"
+                >
+                  Aún no hay votos registrados por los miembros de la comisión para esta propuesta.
+                </p>
+
+                <ul v-else style="list-style: none; padding: 0; margin: 0; display: grid; gap: 0.45rem;">
+                  <li
+                    v-for="v in prop.votosComision"
+                    :key="v.id"
+                    style="padding: 0.55rem 0.7rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 5px; font-size: 0.86rem;"
+                  >
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                      <strong>{{ v.juradoNombre }}</strong>
+                      <span
+                        class="badge"
+                        :class="v.voto === 'aprobar'
+                          ? 'badge-aprobado'
+                          : (v.voto === 'aprobar_con_modificacion' || v.voto === 'aprobado_con_modificacion'
+                            ? 'badge-pendiente'
+                            : 'badge-rechazado')"
+                      >
+                        {{ v.voto === 'aprobar'
+                          ? 'Aprobó'
+                          : (v.voto === 'aprobar_con_modificacion' || v.voto === 'aprobado_con_modificacion'
+                            ? 'Aprobó con modificación'
+                            : 'Rechazó') }}
+                      </span>
+                    </div>
+                    <p
+                      v-if="v.observacion"
+                      style="margin: 0.35rem 0 0 0; color: #475569; font-size: 0.83rem;"
+                    >
+                      <strong>Observación:</strong> {{ v.observacion }}
+                    </p>
+                  </li>
+                </ul>
               </div>
             </div>
           </div>
@@ -211,115 +170,185 @@
     </div>
   </div>
 
-  <!-- Paso 2 y 3: Estudiantes de la sección seleccionada -> Propuestas justo debajo del estudiante seleccionado -->
-  <div style="margin-top: 18px;">
-    <hr class="divider" />
+  <!-- SECCIÓN B: MIS SECCIONES ASIGNADAS -->
+  <h4>Mis secciones asignadas</h4>
 
-    <p v-if="cargandoPropuestasDocente" class="subtitle">Cargando secciones, estudiantes y propuestas...</p>
+  <div v-if="seccionesDocente.length === 0" class="info-list">
+    <p class="subtitle" style="margin-bottom: 0;">Aún no tienes secciones asignadas por el Jefe de Subprograma.</p>
+  </div>
 
-    <div v-else-if="!seccionSeleccionadaId" class="proposal-item">
+  <div v-else style="display: grid; gap: 0.85rem; margin-bottom: 1.25rem;">
+    <div
+      v-for="seccion in seccionesDocente"
+      :key="seccion.id"
+      style="padding: 0.9rem; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc;"
+    >
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+        <div>
+          <strong>Sección: {{ seccion.codigo_seccion }}</strong>
+          <span class="subtitle" style="margin-left: 0.35rem;">(Período ID: {{ seccion.periodo_id }})</span>
+        </div>
+
+        <button
+          type="button"
+          class="btn btn-secondary"
+          style="font-size: 0.85rem;"
+          @click="seleccionarSeccionDocente(seccion.id)"
+        >
+          {{ contarEstudiantesSeccion(seccion.id) }}
+          {{ contarEstudiantesSeccion(seccion.id) === 1 ? 'estudiante pendiente' : 'estudiantes pendientes' }}
+        </button>
+      </div>
+
+      <!-- Fecha límite de entrega -->
+      <div style="margin-top: 0.65rem; padding: 0.65rem; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px;">
+        <p style="margin: 0 0 0.45rem 0; font-size: 0.9rem;">
+          <strong>Fecha límite de entrega:</strong>
+          {{ seccion.fecha_limite ? formatearFecha(seccion.fecha_limite) : 'Sin fecha límite definida' }}
+        </p>
+
+        <div v-if="editandoFechaSeccionId !== seccion.id">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            style="font-size: 0.84rem;"
+            @click="alternarEdicionFechaSeccion(seccion)"
+          >
+            Cambiar fecha límite
+          </button>
+        </div>
+
+        <div v-else style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+          <input
+            type="datetime-local"
+            v-model="fechasLimiteEdicion[seccion.id]"
+            class="form-control"
+            style="max-width: 240px;"
+          />
+          <button
+            type="button"
+            class="btn btn-primary"
+            style="font-size: 0.84rem;"
+            :disabled="guardandoFechaSeccionId === seccion.id"
+            @click="guardarFechaLimiteSeccion(seccion)"
+          >
+            {{ guardandoFechaSeccionId === seccion.id ? 'Guardando...' : 'Guardar fecha' }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            style="font-size: 0.84rem;"
+            @click="alternarEdicionFechaSeccion(seccion)"
+          >
+            Cancelar
+          </button>
+        </div>
+      </div>
+
+      <!-- Enlace de inscripción por WhatsApp -->
+      <div style="margin-top: 0.65rem;">
+        <label style="display: block; font-size: 0.86rem; margin-bottom: 0.3rem; color: #334155;">
+          Enlace de inscripción para WhatsApp:
+        </label>
+        <input
+          type="text"
+          readonly
+          :value="construirEnlaceSeccion(seccion.token_acceso)"
+          class="form-control"
+          style="margin-bottom: 0.5rem; background: #ffffff; font-size: 0.85rem;"
+          @focus="$event.target.select()"
+        />
+        <button
+          type="button"
+          class="btn btn-primary"
+          style="background-color: #128c7e; border-color: #128c7e;"
+          @click="enviarEnlacePorWhatsapp(seccion)"
+        >
+          Enviar por WhatsApp
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECCIÓN C: EVALUACIÓN DE PRIMER FILTRO DE LA SECCIÓN SELECCIONADA -->
+  <div v-if="seccionSeleccionadaObj" style="margin-top: 1rem;">
+    <h4>Propuestas pendientes en Primer Filtro — {{ seccionSeleccionadaObj.codigo_seccion }}</h4>
+
+    <div v-if="cargandoPropuestasDocente" class="info-list">
+      <p class="subtitle" style="margin-bottom: 0;">Cargando propuestas...</p>
+    </div>
+
+    <div v-else-if="estudiantesDeSeccionSeleccionada.length === 0" class="info-list">
       <p class="subtitle" style="margin-bottom: 0;">
-        Selecciona una de tus secciones asignadas arriba para ver la lista de estudiantes con propuestas pendientes.
+        No hay propuestas pendientes de revisión en primer filtro para esta sección.
       </p>
     </div>
 
-    <div v-else>
-      <h3 style="margin-bottom: 6px;">
-        Estudiantes con propuestas pendientes — Sección {{ seccionSeleccionadaObj ? seccionSeleccionadaObj.codigo_seccion : '' }}
-      </h3>
-      <p class="subtitle">
-        Haz clic en un estudiante para desplegar sus propuestas justo debajo.
-      </p>
-
-      <div v-if="estudiantesDeSeccionSeleccionada.length === 0" class="proposal-item">
-        <p class="subtitle" style="margin-bottom: 0;">
-          No hay estudiantes con propuestas pendientes en primer filtro en esta sección.
-        </p>
-      </div>
-
-      <div v-else class="student-list-grid">
+    <div v-else style="display: grid; gap: 0.75rem;">
+      <div
+        v-for="est in estudiantesDeSeccionSeleccionada"
+        :key="est.estudiante_id"
+        style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.85rem; background: #ffffff;"
+      >
         <div
-          v-for="est in estudiantesDeSeccionSeleccionada"
-          :key="est.estudiante_id"
-          class="student-thread-item"
+          style="display: flex; justify-content: space-between; align-items: center; cursor: pointer;"
+          @click="seleccionarEstudiantePrimerFiltro(est.estudiante_id)"
         >
-          <button
-            type="button"
-            class="student-select-btn"
-            :class="{ active: estudianteSeleccionadoId === est.estudiante_id }"
-            @click="seleccionarEstudiantePrimerFiltro(est.estudiante_id)"
-          >
-            <div>
-              <strong style="font-size: 0.98rem;">{{ est.nombreCompleto }}</strong>
-              <div style="font-size: 0.84rem; color: #475569; margin-top: 2px;">
-                Cédula: {{ est.cedula }} — Sección: {{ est.codigoSeccion }}
-              </div>
-            </div>
-            <span class="role-tag badge-pendiente" style="margin-top: 0;">
-              {{ est.propuestas.length }} {{ est.propuestas.length === 1 ? 'propuesta' : 'propuestas' }}
-            </span>
+          <div>
+            <strong>{{ est.nombreCompleto }}</strong>
+            <span class="subtitle" style="margin-left: 0.4rem;">(C.I. {{ est.cedula }})</span>
+          </div>
+          <button type="button" class="btn btn-secondary" style="font-size: 0.83rem;">
+            {{ estudianteSeleccionadoId === est.estudiante_id ? 'Ocultar propuestas' : `Revisar (${est.propuestas.length})` }}
           </button>
+        </div>
 
-          <!-- Propuestas justo debajo del estudiante seleccionado -->
+        <div
+          v-if="estudianteSeleccionadoId === est.estudiante_id"
+          style="margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid #e2e8f0; display: grid; gap: 0.85rem;"
+        >
           <div
-            v-if="estudianteSeleccionadoId === est.estudiante_id"
-            class="student-proposals-panel"
+            v-for="prop in est.propuestas"
+            :key="prop.id"
+            style="padding: 0.8rem; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px;"
           >
-            <div
-              v-for="(prop, idx) in est.propuestas"
-              :key="prop.id"
-              class="proposal-item"
-              style="margin-bottom: 10px;"
-            >
-              <div style="display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: center;">
-                <strong>Propuesta {{ prop.numero_propuesta || (idx + 1) }} — {{ prop.titulo }}</strong>
-                <div>
-                  <span class="role-tag badge-pendiente" style="margin-top: 0;">
-                    Ronda {{ prop.ronda }}
-                  </span>
-                  <span
-                    v-if="prop.a_destiempo"
-                    class="role-tag badge-rechazado"
-                    style="margin-top: 0;"
-                  >
-                    A destiempo
-                  </span>
-                </div>
-              </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.4rem;">
+              <strong>Propuesta {{ prop.numero_propuesta }}: {{ prop.titulo }}</strong>
+              <span v-if="prop.a_destiempo" class="badge badge-rechazado">A destiempo</span>
+            </div>
 
-              <p style="font-size: 0.92rem; color: #1e293b; margin-top: 8px; line-height: 1.45;">
-                {{ prop.descripcion }}
-              </p>
+            <p style="margin: 0.5rem 0; font-size: 0.92rem; color: #334155;">
+              {{ prop.descripcion }}
+            </p>
 
-              <div class="field" style="margin-top: 12px; margin-bottom: 8px;">
-                <label :for="'obsDocente_' + prop.id">Motivo del rechazo para el alumno (obligatorio al rechazar; no se envía a comisión)</label>
-                <textarea
-                  :id="'obsDocente_' + prop.id"
-                  rows="2"
-                  v-model.trim="observacionesDocente[prop.id]"
-                  placeholder="Indica al alumno por qué se rechaza esta propuesta..."
-                ></textarea>
-              </div>
+            <div class="form-group" style="margin-bottom: 0.6rem;">
+              <label style="font-size: 0.84rem;">Observación (obligatoria solo si rechazas):</label>
+              <textarea
+                v-model="observacionesDocente[prop.id]"
+                rows="2"
+                class="form-control"
+                placeholder="Indica el motivo si vas a rechazar esta propuesta..."
+              ></textarea>
+            </div>
 
-              <div class="action-row">
-                <button
-                  type="button"
-                  class="btn btn-success"
-                  :disabled="evaluandoPropuestaId === prop.id"
-                  @click="evaluarPropuestaDocente(prop, 'comision')"
-                >
-                  {{ evaluandoPropuestaId === prop.id ? 'Guardando...' : 'Enviar a Comisión' }}
-                </button>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+              <button
+                type="button"
+                class="btn btn-primary"
+                :disabled="evaluandoPropuestaId === prop.id"
+                @click="evaluarPropuestaDocente(prop, 'comision')"
+              >
+                {{ evaluandoPropuestaId === prop.id ? 'Procesando...' : 'Aprobar y enviar a Comisión' }}
+              </button>
 
-                <button
-                  type="button"
-                  class="btn btn-danger"
-                  :disabled="evaluandoPropuestaId === prop.id"
-                  @click="evaluarPropuestaDocente(prop, 'rechazar')"
-                >
-                  {{ evaluandoPropuestaId === prop.id ? 'Guardando...' : 'Rechazar propuesta' }}
-                </button>
-              </div>
+              <button
+                type="button"
+                class="btn btn-danger"
+                :disabled="evaluandoPropuestaId === prop.id"
+                @click="evaluarPropuestaDocente(prop, 'rechazar')"
+              >
+                {{ evaluandoPropuestaId === prop.id ? 'Procesando...' : 'Rechazar propuesta' }}
+              </button>
             </div>
           </div>
         </div>
