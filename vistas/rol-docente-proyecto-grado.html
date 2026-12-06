@@ -5,17 +5,223 @@
     <div>
       <h3 style="margin: 0;">Panel del Docente de Proyecto de Grado</h3>
       <p class="subtitle" style="margin: 0.25rem 0 0 0;">
-        Gestiona tus secciones asignadas, evalúa propuestas en primer filtro y consulta el historial completo de tus alumnos.
+        Gestiona tus secciones asignadas, evalúa propuestas en primer filtro, administra la defensa presencial por sección y consulta el historial de tus alumnos.
       </p>
     </div>
 
-    <button
-      type="button"
-      class="btn btn-secondary"
-      @click="alternarHistorialDocente"
-    >
-      {{ mostrarHistorialDocente ? 'Ocultar historial de alumnos' : 'Historial de propuestas por alumno' }}
-    </button>
+    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+      <button
+        v-if="seccionesDocente.length === 1"
+        type="button"
+        class="btn btn-primary"
+        @click="panelDefensaAbierto ? cerrarPanelDefensaPresencial() : abrirPanelDefensaPresencial(seccionesDocente[0].id)"
+      >
+        {{ panelDefensaAbierto ? 'Volver al panel general' : 'Panel de Defensa Presencial' }}
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-secondary"
+        @click="alternarHistorialDocente"
+      >
+        {{ mostrarHistorialDocente ? 'Ocultar historial de alumnos' : 'Historial de propuestas por alumno' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- PANEL EXCLUSIVO DE DEFENSA PRESENCIAL (PARA PROYECTAR EN VIDEO BEAM) -->
+  <div
+    v-if="panelDefensaAbierto"
+    style="margin-bottom: 1.5rem; padding: 1.1rem; background: #f0f9ff; border: 2px solid #0284c7; border-radius: 8px;"
+  >
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.75rem;">
+      <div>
+        <h4 style="margin: 0; color: #0c4a6e;">
+          Panel de Defensa Presencial
+          <span v-if="seccionDefensaActualObj"> — Sección {{ seccionDefensaActualObj.codigo_seccion }}</span>
+        </h4>
+        <p class="subtitle" style="margin: 0.2rem 0 0 0; color: #0369a1;">
+          Habilita o inhabilita jurados para esta sesión, selecciona al estudiante en turno de esta sección y proyecta su propuesta.
+        </p>
+      </div>
+      <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+        <span class="badge badge-pendiente">
+          Jurados habilitados: {{ juradosHabilitadosCount }} · Mayoría: {{ mayoriaDefensaActual }}
+        </span>
+        <button
+          type="button"
+          class="btn btn-secondary"
+          style="font-size: 0.82rem; padding: 0.3rem 0.65rem;"
+          @click="cerrarPanelDefensaPresencial()"
+        >
+          Cerrar panel de defensa
+        </button>
+      </div>
+    </div>
+
+    <div v-if="errorDefensa" class="alert-error" style="margin-bottom: 0.75rem;">{{ errorDefensa }}</div>
+    <div v-if="mensajeDefensaOk" class="alert-success" style="margin-bottom: 0.75rem;">{{ mensajeDefensaOk }}</div>
+
+    <!-- 1. Habilitación / Inhabilitación de Jurados por sesión -->
+    <div style="background: #ffffff; border: 1px solid #bae6fd; border-radius: 6px; padding: 0.85rem; margin-bottom: 1rem;">
+      <strong style="display: block; margin-bottom: 0.5rem; color: #0f3d6e;">
+        Control de asistencia y habilitación de jurados (sesión actual)
+      </strong>
+
+      <p v-if="juradosDisponiblesDefensa.length === 0" class="subtitle" style="margin: 0;">
+        No hay docentes asignados con rol de comisión disponibles.
+      </p>
+
+      <div v-else style="display: grid; gap: 0.5rem;">
+        <div
+          v-for="jurado in juradosDisponiblesDefensa"
+          :key="jurado.docente_id"
+          style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; padding: 0.5rem 0.7rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 5px;"
+        >
+          <div>
+            <strong>{{ jurado.nombreCompleto }}</strong>
+            <span class="subtitle" style="margin-left: 0.4rem;">({{ jurado.correo }})</span>
+          </div>
+
+          <button
+            type="button"
+            class="btn"
+            :class="estaJuradoHabilitado(jurado.docente_id) ? 'btn-success' : 'btn-secondary'"
+            style="font-size: 0.82rem; padding: 0.3rem 0.7rem;"
+            :disabled="guardandoSesionDefensa"
+            @click="alternarHabilitacionJurado(jurado.docente_id)"
+          >
+            {{ estaJuradoHabilitado(jurado.docente_id) ? 'Habilitado (Inhabilitar)' : 'Inhabilitado (Habilitar)' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Propuesta proyectada / en turno actual (sin descripción) -->
+    <div style="background: #ffffff; border: 2px solid #0f3d6e; border-radius: 6px; padding: 0.95rem; margin-bottom: 1rem;">
+      <strong style="display: block; margin-bottom: 0.45rem; color: #0f3d6e;">
+        Propuesta proyectada en defensa ahora
+      </strong>
+
+      <div v-if="!propuestaActivaDefensaObj" class="info-list" style="margin: 0;">
+        <p class="subtitle" style="margin-bottom: 0;">
+          Ninguna propuesta está activa en este momento. Selecciona un estudiante de la lista inferior y luego elige su propuesta para proyectarla.
+        </p>
+      </div>
+
+      <div v-else>
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+          <h3 style="margin: 0; color: #0f3d6e;">
+            Propuesta {{ propuestaActivaDefensaObj.numero_propuesta }} — {{ propuestaActivaDefensaObj.titulo }}
+          </h3>
+          <span class="badge badge-aprobado">
+            Votos registrados: {{ votosPropuestaActivaCount }} / {{ juradosHabilitadosCount }}
+          </span>
+        </div>
+
+        <p style="margin: 0.5rem 0 0 0; font-size: 0.94rem; color: #334155;">
+          <strong>Estudiante:</strong> {{ propuestaActivaDefensaObj.estudianteNombre }}
+          <span v-if="propuestaActivaDefensaObj.estudianteCedula"> (C.I. {{ propuestaActivaDefensaObj.estudianteCedula }})</span>
+          <span v-if="propuestaActivaDefensaObj.codigoSeccion"> · Sección: {{ propuestaActivaDefensaObj.codigoSeccion }}</span>
+          · <strong>Ronda {{ propuestaActivaDefensaObj.ronda }}</strong>
+        </p>
+
+        <div style="margin-top: 0.75rem;">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            style="font-size: 0.84rem;"
+            :disabled="guardandoSesionDefensa"
+            @click="seleccionarPropuestaActivaDefensa(propuestaActivaDefensaObj.id)"
+          >
+            Retirar propuesta de proyección
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Lista de estudiantes en Defensa Presencial de la sección -->
+    <div>
+      <strong style="display: block; margin-bottom: 0.5rem; color: #0f3d6e;">
+        Estudiantes en Defensa Presencial
+        <span v-if="seccionDefensaActualObj"> — Sección {{ seccionDefensaActualObj.codigo_seccion }}</span>
+        ({{ estudiantesDefensaAgrupados.length }})
+      </strong>
+
+      <p v-if="cargandoDefensa" class="subtitle">Cargando estudiantes en defensa presencial...</p>
+
+      <div v-else-if="estudiantesDefensaAgrupados.length === 0" class="info-list">
+        <p class="subtitle" style="margin-bottom: 0;">
+          No hay estudiantes de esta sección con propuestas pendientes en defensa presencial en este momento.
+        </p>
+      </div>
+
+      <div v-else style="display: grid; gap: 0.65rem;">
+        <div
+          v-for="estDef in estudiantesDefensaAgrupados"
+          :key="estDef.estudiante_id"
+          style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.75rem;"
+        >
+          <div
+            style="display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; flex-wrap: wrap; cursor: pointer;"
+            @click="seleccionarEstudianteDefensa(estDef.estudiante_id)"
+          >
+            <div>
+              <strong>{{ estDef.nombreCompleto }}</strong>
+              <span class="subtitle" style="margin-left: 0.35rem;">
+                <span v-if="estDef.estudianteCedula">(C.I. {{ estDef.estudianteCedula }})</span>
+                <span v-if="estDef.codigoSeccion"> · Sección: {{ estDef.codigoSeccion }}</span>
+              </span>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+              <span class="badge badge-pendiente">
+                {{ estDef.propuestas.length }} {{ estDef.propuestas.length === 1 ? 'propuesta' : 'propuestas' }}
+              </span>
+              <button type="button" class="btn btn-secondary" style="font-size: 0.82rem; padding: 0.3rem 0.65rem;">
+                {{ estudianteDefensaSeleccionadoId === estDef.estudiante_id ? 'Ocultar' : 'Ver propuestas' }}
+              </button>
+            </div>
+          </div>
+
+          <div
+            v-if="estudianteDefensaSeleccionadoId === estDef.estudiante_id"
+            style="margin-top: 0.75rem; padding-top: 0.7rem; border-top: 1px solid #e2e8f0; display: grid; gap: 0.6rem;"
+          >
+            <div
+              v-for="propDef in estDef.propuestas"
+              :key="propDef.id"
+              style="display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; flex-wrap: wrap; padding: 0.7rem; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px;"
+            >
+              <div>
+                <strong>Propuesta {{ propDef.numero_propuesta }} — {{ propDef.titulo }}</strong>
+                <span
+                  v-if="propDef.propuesta_padre_id"
+                  class="badge badge-modificacion"
+                  style="margin-left: 0.35rem;"
+                >
+                  Modificada
+                </span>
+                <div class="subtitle" style="font-size: 0.84rem; margin-top: 0.2rem;">
+                  Ronda {{ propDef.ronda }}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                class="btn"
+                :class="Number(propuestaActivaDefensaId) === Number(propDef.id) ? 'btn-success' : 'btn-primary'"
+                style="font-size: 0.84rem;"
+                :disabled="guardandoSesionDefensa"
+                @click="seleccionarPropuestaActivaDefensa(propDef.id)"
+              >
+                {{ Number(propuestaActivaDefensaId) === Number(propDef.id) ? 'Proyectando ahora' : 'Proyectar y habilitar voto' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- SECCIÓN A: HISTORIAL DE PROPUESTAS POR ALUMNO (CON VOTACIONES DE COMISIÓN) -->
@@ -189,15 +395,31 @@
           <span class="subtitle" style="margin-left: 0.35rem;">(Período ID: {{ seccion.periodo_id }})</span>
         </div>
 
-        <button
-          type="button"
-          class="btn btn-secondary"
-          style="font-size: 0.85rem;"
-          @click="seleccionarSeccionDocente(seccion.id)"
-        >
-          {{ contarEstudiantesSeccion(seccion.id) }}
-          {{ contarEstudiantesSeccion(seccion.id) === 1 ? 'estudiante pendiente' : 'estudiantes pendientes' }}
-        </button>
+        <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
+          <button
+            v-if="seccionesDocente.length > 1"
+            type="button"
+            class="btn btn-primary"
+            style="font-size: 0.84rem;"
+            @click="panelDefensaAbierto && Number(seccionDefensaActivaId) === Number(seccion.id)
+              ? cerrarPanelDefensaPresencial()
+              : abrirPanelDefensaPresencial(seccion.id)"
+          >
+            {{ panelDefensaAbierto && Number(seccionDefensaActivaId) === Number(seccion.id)
+              ? 'Ocultar defensa'
+              : 'Defensa presencial' }}
+          </button>
+
+          <button
+            type="button"
+            class="btn btn-secondary"
+            style="font-size: 0.85rem;"
+            @click="seleccionarSeccionDocente(seccion.id)"
+          >
+            {{ contarEstudiantesSeccion(seccion.id) }}
+            {{ contarEstudiantesSeccion(seccion.id) === 1 ? 'estudiante pendiente' : 'estudiantes pendientes' }}
+          </button>
+        </div>
       </div>
 
       <!-- Fecha límite de entrega -->

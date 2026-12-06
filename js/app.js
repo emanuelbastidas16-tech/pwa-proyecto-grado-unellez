@@ -5,6 +5,7 @@ const utils = window.AppUtils || {};
 const modGobernanza = window.ModuloGobernanza || {};
 const modEstudiante = window.ModuloEstudiante || {};
 const modDocente = window.ModuloDocente || {};
+const modDefensa = window.ModuloDefensa || {};
 
 function fusionarObjetos(...objetos) {
   return objetos.reduce((acc, obj) => {
@@ -56,7 +57,8 @@ createApp({
       },
       typeof modGobernanza.data === 'function' ? modGobernanza.data() : {},
       typeof modEstudiante.data === 'function' ? modEstudiante.data() : {},
-      typeof modDocente.data === 'function' ? modDocente.data() : {}
+      typeof modDocente.data === 'function' ? modDocente.data() : {},
+      typeof modDefensa.data === 'function' ? modDefensa.data() : {}
     );
   },
 
@@ -74,7 +76,8 @@ createApp({
     },
     modGobernanza.computed,
     modEstudiante.computed,
-    modDocente.computed
+    modDocente.computed,
+    modDefensa.computed
   ),
 
   mounted() {
@@ -86,6 +89,9 @@ createApp({
   beforeUnmount() {
     window.removeEventListener('online', this.actualizarEstadoConexion);
     window.removeEventListener('offline', this.actualizarEstadoConexion);
+    if (typeof this.detenerSincronizacionDefensa === 'function') {
+      this.detenerSincronizacionDefensa();
+    }
   },
 
   methods: fusionarObjetos(
@@ -326,6 +332,9 @@ createApp({
         if (typeof this.limpiarContextoDocente === 'function') {
           this.limpiarContextoDocente();
         }
+        if (typeof this.limpiarContextoDefensa === 'function') {
+          this.limpiarContextoDefensa();
+        }
       },
 
       async iniciarSesion() {
@@ -554,8 +563,16 @@ createApp({
               await this.cargarPropuestasPrimerFiltroDocente();
             }
 
-            if (this.esDocenteComision && typeof this.cargarPropuestasComision === 'function') {
-              await this.cargarPropuestasComision();
+            if (this.esDocenteComision) {
+              if (typeof this.cargarPropuestasComision === 'function') {
+                await this.cargarPropuestasComision();
+              }
+              if (typeof this.cargarEstadoDefensaPresencial === 'function') {
+                await this.cargarEstadoDefensaPresencial(true);
+              }
+              if (typeof this.iniciarSincronizacionDefensa === 'function') {
+                this.iniciarSincronizacionDefensa();
+              }
             }
 
             return;
@@ -601,6 +618,7 @@ createApp({
     },
     modGobernanza.methods,
     modEstudiante.methods,
-    modDocente.methods
+    modDocente.methods,
+    modDefensa.methods
   )
 }).mount('#app');

@@ -1,0 +1,532 @@
+window.ModuloDefensa = {
+  data() {
+    return {
+      panelDefensaAbierto: false,
+      seccionDefensaActivaId: null,
+      cargandoDefensa: false,
+      guardandoSesionDefensa: false,
+      votandoDefensaId: null,
+      errorDefensa: '',
+      mensajeDefensaOk: '',
+      sesionDefensaActiva: null,
+      juradosDisponiblesDefensa: [],
+      juradosHabilitadosIds: [],
+      propuestaActivaDefensaId: null,
+      propuestasDefensaPendientes: [],
+      estudianteDefensaSeleccionadoId: null,
+      votosDefensaPorPropuesta: {},
+      observacionesDefensaJurado: {},
+      canalRealtimeDefensa: null,
+      timerRefrescoDefensa: null
+    };
+  },
+
+  computed: {
+    idsSeccionesDocenteDefensa() {
+      if (!this.esDocenteDeSeccion || !Array.isArray(this.seccionesDocente)) {
+        return [];
+      }
+      return this.seccionesDocente.map(s => Number(s.id)).filter(id => Number.isFinite(id));
+    },
+    seccionDefensaActualObj() {
+      if (!this.seccionDefensaActivaId || !Array.isArray(this.seccionesDocente)) {
+        return null;
+      }
+      return (
+        this.seccionesDocente.find(s => Number(s.id) === Number(this.seccionDefensaActivaId)) ||
+        null
+      );
+    },
+    propuestasDefensaFiltradasDocente() {
+      if (!this.esDocenteDeSeccion) {
+        return this.propuestasDefensaPendientes;
+      }
+
+      const idsPermitidos = this.seccionDefensaActivaId
+        ? [Number(this.seccionDefensaActivaId)]
+        : this.idsSeccionesDocenteDefensa;
+
+      if (!idsPermitidos.length) return [];
+
+      return this.propuestasDefensaPendientes.filter(p =>
+        idsPermitidos.includes(Number(p.seccion_id))
+      );
+    },
+    propuestaActivaDefensaObj() {
+      if (!this.propuestaActivaDefensaId) return null;
+
+      const encontrada = this.propuestasDefensaPendientes.find(
+        p => Number(p.id) === Number(this.propuestaActivaDefensaId)
+      );
+      if (!encontrada) return null;
+
+      if (this.esDocenteDeSeccion) {
+        const idsPermitidos = this.seccionDefensaActivaId
+          ? [Number(this.seccionDefensaActivaId)]
+          : this.idsSeccionesDocenteDefensa;
+
+        if (!idsPermitidos.includes(Number(encontrada.seccion_id))) {
+          return null;
+        }
+      }
+
+      return encontrada;
+    },
+    estudiantesDefensaAgrupados() {
+      const mapa = new Map();
+
+      for (const prop of this.propuestasDefensaFiltradasDocente) {
+        const estId = prop.estudiante_id;
+        if (!mapa.has(estId)) {
+          mapa.set(estId, {
+            estudiante_id: estId,
+            nombreCompleto: prop.estudianteNombre || 'Estudiante',
+            estudianteCedula: prop.estudianteCedula || '',
+            codigoSeccion: prop.codigoSeccion || '',
+            propuestas: []
+          });
+        }
+        mapa.get(estId).propuestas.push(prop);
+      }
+
+      return Array.from(mapa.values());
+    },
+    juradosHabilitadosCount() {
+      return this.juradosHabilitadosIds.length;
+    },
+    mayoriaDefensaActual() {
+      const total = Math.max(1, this.juradosHabilitadosCount);
+      return Math.floor(total / 2) + 1;
+    },
+    estoyHabilitadoEnDefensa() {
+      if (!this.usuarioAuth?.id) return false;
+      if (!this.juradosHabilitadosIds.length) return true;
+      return this.juradosHabilitadosIds.includes(this.usuarioAuth.id);
+    },
+    votosPropuestaActivaCount() {
+      if (!this.propuestaActivaDefensaId) return 0;
+      const votos = this.votosDefensaPorPropuesta[this.propuestaActivaDefensaId] || [];
+      if (!this.juradosHabilitadosIds.length) return votos.length;
+      const setHab = new Set(this.juradosHabilitadosIds);
+      return votos.filter(v => setHab.has(v.jurado_id)).length;
+    }
+  },
+
+  methods: {
+    limpiarContextoDefensa() {
+      this.detenerSincronizacionDefensa();
+      this.panelDefensaAbierto = false;
+      this.seccionDefensaActivaId = null;
+      this.cargandoDefensa = false;
+      this.guardandoSesionDefensa = false;
+      this.votandoDefensaId = null;
+      this.errorDefensa = '';
+      this.mensajeDefensaOk = '';
+      this.sesionDefensaActiva = null;
+      this.juradosDisponiblesDefensa = [];
+      this.juradosHabilitadosIds = [];
+      this.propuestaActivaDefensaId = null;
+      this.propuestasDefensaPendientes = [];
+      this.estudianteDefensaSeleccionadoId = null;
+      this.votosDefensaPorPropuesta = {};
+      this.observacionesDefensaJurado = {};
+    },
+
+    async abrirPanelDefensaPresencial(seccionId = null) {
+      this.errorDefensa = '';
+      this.mensajeDefensaOk = '';
+
+      if (seccionId) {
+        this.seccionDefensaActivaId = Number(seccionId);
+      } else if (this.idsSeccionesDocenteDefensa.length === 1) {
+        this.seccionDefensaActivaId = this.idsSeccionesDocenteDefensa[0];
+      } else {
+        this.seccionDefensaActivaId = null;
+      }
+
+      this.panelDefensaAbierto = true;
+      this.estudianteDefensaSeleccionadoId = null;
+      await this.cargarEstadoDefensaPresencial();
+      this.iniciarSincronizacionDefensa();
+    },
+
+    cerrarPanelDefensaPresencial() {
+      this.panelDefensaAbierto = false;
+      this.seccionDefensaActivaId = null;
+      this.estudianteDefensaSeleccionadoId = null;
+      this.errorDefensa = '';
+      this.mensajeDefensaOk = '';
+    },
+
+    seleccionarEstudianteDefensa(estudianteId) {
+      this.estudianteDefensaSeleccionadoId =
+        this.estudianteDefensaSeleccionadoId === estudianteId ? null : estudianteId;
+    },
+
+    iniciarSincronizacionDefensa() {
+      this.detenerSincronizacionDefensa();
+
+      if (window.sbClient && typeof window.sbClient.channel === 'function') {
+        this.canalRealtimeDefensa = window.sbClient
+          .channel('sala-defensa-presencial')
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'sesiones_defensa' },
+            () => {
+              this.cargarEstadoDefensaPresencial(true);
+            }
+          )
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'votos_defensa_presencial' },
+            () => {
+              this.cargarEstadoDefensaPresencial(true);
+            }
+          )
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'propuestas' },
+            () => {
+              this.cargarEstadoDefensaPresencial(true);
+            }
+          )
+          .subscribe();
+      }
+
+      this.timerRefrescoDefensa = window.setInterval(() => {
+        if (this.usuarioAuth?.id) {
+          this.cargarEstadoDefensaPresencial(true);
+        }
+      }, 4000);
+    },
+
+    detenerSincronizacionDefensa() {
+      if (this.timerRefrescoDefensa) {
+        clearInterval(this.timerRefrescoDefensa);
+        this.timerRefrescoDefensa = null;
+      }
+      if (this.canalRealtimeDefensa && window.sbClient) {
+        window.sbClient.removeChannel(this.canalRealtimeDefensa);
+        this.canalRealtimeDefensa = null;
+      }
+    },
+
+    estaJuradoHabilitado(juradoId) {
+      return this.juradosHabilitadosIds.includes(juradoId);
+    },
+
+    async alternarHabilitacionJurado(juradoId) {
+      if (!this.esDocenteDeSeccion) return;
+      this.errorDefensa = '';
+      this.mensajeDefensaOk = '';
+
+      const idx = this.juradosHabilitadosIds.indexOf(juradoId);
+      if (idx >= 0) {
+        this.juradosHabilitadosIds.splice(idx, 1);
+      } else {
+        this.juradosHabilitadosIds.push(juradoId);
+      }
+
+      await this.persistirSesionDefensa();
+    },
+
+    async seleccionarPropuestaActivaDefensa(propuestaId) {
+      if (!this.esDocenteDeSeccion) return;
+      this.errorDefensa = '';
+      this.mensajeDefensaOk = '';
+
+      this.propuestaActivaDefensaId =
+        Number(this.propuestaActivaDefensaId) === Number(propuestaId)
+          ? null
+          : Number(propuestaId);
+
+      await this.persistirSesionDefensa();
+    },
+
+    async persistirSesionDefensa() {
+      if (!this.usuarioAuth?.id || !window.sbClient) return;
+      this.guardandoSesionDefensa = true;
+      try {
+        const seccionRef = this.seccionDefensaActualObj || this.seccionesDocente?.[0] || null;
+        const periodoReferencia =
+          seccionRef?.periodo_id ||
+          this.sesionDefensaActiva?.periodo_id ||
+          null;
+
+        const { data, error } = await window.sbClient.rpc('guardar_sesion_defensa', {
+          p_periodo_id: periodoReferencia,
+          p_propuesta_activa_id: this.propuestaActivaDefensaId,
+          p_jurados_habilitados: this.juradosHabilitadosIds
+        });
+
+        if (error) {
+          console.error('Error guardando sesión de defensa presencial:', error);
+          this.errorDefensa = `No se pudo actualizar la sesión de defensa: ${error.message}`;
+          return;
+        }
+
+        if (data) {
+          this.sesionDefensaActiva = data;
+          this.propuestaActivaDefensaId = data.propuesta_activa_id || null;
+          this.juradosHabilitadosIds = Array.isArray(data.jurados_habilitados)
+            ? data.jurados_habilitados
+            : this.juradosHabilitadosIds;
+        }
+      } finally {
+        this.guardandoSesionDefensa = false;
+      }
+    },
+
+    async cargarEstadoDefensaPresencial(silencioso = false) {
+      if (!window.sbClient) return;
+      if (!silencioso) {
+        this.cargandoDefensa = true;
+        this.errorDefensa = '';
+      }
+
+      try {
+        const periodoFiltro =
+          this.seccionDefensaActualObj?.periodo_id ||
+          this.seccionesDocente?.[0]?.periodo_id ||
+          null;
+
+        const { data: juradosRows, error: errJurados } = await window.sbClient.rpc(
+          'listar_jurados_defensa',
+          { p_periodo_id: periodoFiltro }
+        );
+
+        if (!errJurados && Array.isArray(juradosRows)) {
+          this.juradosDisponiblesDefensa = juradosRows.map(j => ({
+            ...j,
+            nombreCompleto: `${j.nombre || ''} ${j.apellido || ''}`.trim() || j.correo || 'Jurado'
+          }));
+        }
+
+        const { data: sesionesRows } = await window.sbClient
+          .from('sesiones_defensa')
+          .select('*')
+          .eq('activa', true)
+          .order('actualizado_en', { ascending: false })
+          .limit(1);
+
+        const sesion = sesionesRows && sesionesRows.length > 0 ? sesionesRows[0] : null;
+        this.sesionDefensaActiva = sesion;
+
+        const idsJuradosPeriodo = new Set(
+          this.juradosDisponiblesDefensa.map(j => j.docente_id)
+        );
+
+        if (sesion && Array.isArray(sesion.jurados_habilitados) && sesion.jurados_habilitados.length > 0) {
+          const filtradosPeriodo = sesion.jurados_habilitados.filter(id => idsJuradosPeriodo.has(id));
+          this.juradosHabilitadosIds = filtradosPeriodo.length > 0
+            ? filtradosPeriodo
+            : [...idsJuradosPeriodo];
+        } else {
+          this.juradosHabilitadosIds = [...idsJuradosPeriodo];
+        }
+
+        const { data: propuestasRows, error: errProp } = await window.sbClient
+          .from('propuestas')
+          .select('*')
+          .eq('etapa_actual', 'defensa_presencial')
+          .eq('estatus', 'pendiente')
+          .order('id', { ascending: true });
+
+        if (errProp) {
+          if (!silencioso) {
+            this.errorDefensa = `No se pudieron cargar las propuestas para defensa presencial: ${errProp.message}`;
+          }
+          return;
+        }
+
+        const listaDefensa = propuestasRows || [];
+        if (!listaDefensa.length) {
+          this.propuestasDefensaPendientes = [];
+          this.propuestaActivaDefensaId = null;
+          this.estudianteDefensaSeleccionadoId = null;
+          this.votosDefensaPorPropuesta = {};
+          return;
+        }
+
+        const idsEstudiantes = [...new Set(listaDefensa.map(p => p.estudiante_id).filter(Boolean))];
+        const mapaNumero = new Map();
+
+        if (idsEstudiantes.length > 0) {
+          const { data: todasEst } = await window.sbClient
+            .from('propuestas')
+            .select('*')
+            .in('estudiante_id', idsEstudiantes)
+            .order('id', { ascending: true });
+
+          if (
+            todasEst &&
+            window.AppUtils &&
+            typeof window.AppUtils.construirMapaNumeracionPorEstudiante === 'function'
+          ) {
+            const resNum = window.AppUtils.construirMapaNumeracionPorEstudiante(todasEst);
+            for (const [k, v] of resNum.mapaNumero.entries()) {
+              mapaNumero.set(k, v);
+            }
+          }
+        }
+
+        let estudiantesData = [];
+        if (idsEstudiantes.length > 0) {
+          const { data: estRows } = await window.sbClient
+            .from('estudiantes')
+            .select('id, nombre, apellido, cedula, seccion_id')
+            .in('id', idsEstudiantes);
+          estudiantesData = estRows || [];
+        }
+
+        const idsSecciones = [...new Set(estudiantesData.map(e => e.seccion_id).filter(Boolean))];
+        const mapaSecciones = {};
+        if (idsSecciones.length > 0) {
+          const { data: secRows } = await window.sbClient
+            .from('secciones')
+            .select('id, codigo_seccion, periodo_id')
+            .in('id', idsSecciones);
+          (secRows || []).forEach(s => {
+            mapaSecciones[s.id] = s;
+          });
+        }
+
+        const mapaEstudiantes = {};
+        estudiantesData.forEach(est => {
+          const sec = mapaSecciones[est.seccion_id];
+          mapaEstudiantes[est.id] = {
+            nombreCompleto: `${est.nombre || ''} ${est.apellido || ''}`.trim() || 'Estudiante',
+            cedula: est.cedula || '',
+            seccionId: est.seccion_id ? Number(est.seccion_id) : null,
+            codigoSeccion: sec?.codigo_seccion || ''
+          };
+        });
+
+        const idsPropuestas = listaDefensa.map(p => p.id);
+        const { data: votosRows } = await window.sbClient
+          .from('votos_defensa_presencial')
+          .select('id, propuesta_id, jurado_id, voto, observacion')
+          .in('propuesta_id', idsPropuestas);
+
+        const votosAgrupados = {};
+        (votosRows || []).forEach(v => {
+          if (!votosAgrupados[v.propuesta_id]) votosAgrupados[v.propuesta_id] = [];
+          votosAgrupados[v.propuesta_id].push({
+            ...v,
+            voto: String(v.voto || '').trim().toLowerCase()
+          });
+        });
+        this.votosDefensaPorPropuesta = votosAgrupados;
+
+        this.propuestasDefensaPendientes = listaDefensa.map(p => {
+          const est = mapaEstudiantes[p.estudiante_id] || {};
+          return {
+            ...p,
+            numero_propuesta: mapaNumero.get(p.id) || '1',
+            estudianteNombre: est.nombreCompleto || 'Estudiante',
+            estudianteCedula: est.cedula || '',
+            seccion_id: est.seccionId || null,
+            codigoSeccion: est.codigoSeccion || ''
+          };
+        });
+
+        if (
+          this.estudianteDefensaSeleccionadoId &&
+          !this.estudiantesDefensaAgrupados.some(e => e.estudiante_id === this.estudianteDefensaSeleccionadoId)
+        ) {
+          this.estudianteDefensaSeleccionadoId = null;
+        }
+
+        if (sesion && sesion.propuesta_activa_id) {
+          const existeActiva = this.propuestasDefensaPendientes.some(
+            p => Number(p.id) === Number(sesion.propuesta_activa_id)
+          );
+          this.propuestaActivaDefensaId = existeActiva ? Number(sesion.propuesta_activa_id) : null;
+        } else {
+          this.propuestaActivaDefensaId = null;
+        }
+      } finally {
+        if (!silencioso) {
+          this.cargandoDefensa = false;
+        }
+      }
+    },
+
+    async emitirVotoDefensaPresencial(propuesta, votoDeseado) {
+      this.errorDefensa = '';
+      this.mensajeDefensaOk = '';
+
+      if (!this.usuarioAuth?.id) {
+        this.errorDefensa = 'No se pudo identificar al miembro de la comisión.';
+        return;
+      }
+
+      if (!this.propuestaActivaDefensaId || Number(this.propuestaActivaDefensaId) !== Number(propuesta.id)) {
+        this.errorDefensa = 'Esta propuesta no está actualmente habilitada en proyección por el docente de proyecto de grado.';
+        return;
+      }
+
+      if (!this.estoyHabilitadoEnDefensa) {
+        this.errorDefensa = 'No estás habilitado para votar en esta sesión de defensa presencial.';
+        return;
+      }
+
+      const obs = (this.observacionesDefensaJurado[propuesta.id] || '').trim();
+      if ((votoDeseado === 'rechazar' || votoDeseado === 'aprobar_con_modificacion') && !obs) {
+        this.errorDefensa =
+          votoDeseado === 'aprobar_con_modificacion'
+            ? 'Debes indicar las modificaciones solicitadas en la defensa presencial.'
+            : 'Debes indicar el motivo del rechazo en la defensa presencial.';
+        return;
+      }
+
+      this.votandoDefensaId = propuesta.id;
+      try {
+        const { data: resultado, error } = await window.sbClient.rpc(
+          'votar_y_resolver_defensa_presencial',
+          {
+            p_propuesta_id: propuesta.id,
+            p_voto: votoDeseado,
+            p_observacion: obs || null,
+            p_sesion_id: this.sesionDefensaActiva?.id || null,
+            p_jurados_habilitados: this.juradosHabilitadosIds.length ? this.juradosHabilitadosIds : null
+          }
+        );
+
+        if (error) {
+          console.error('Error registrando voto de defensa presencial:', error);
+          this.errorDefensa = `No se pudo registrar tu voto: ${error.message}`;
+          return;
+        }
+
+        const estatusResuelto = resultado?.estatus_resuelto || null;
+        const totalVotos = resultado?.total_votos || 0;
+        const totalJurados = resultado?.total_jurados || 1;
+        const mayoria = resultado?.mayoria_necesaria || 1;
+
+        if (estatusResuelto) {
+          const etiquetaDictamen =
+            estatusResuelto === 'aprobado'
+              ? 'APROBADA'
+              : estatusResuelto === 'aprobado_con_modificacion'
+                ? 'APROBADA CON MODIFICACIÓN'
+                : 'RECHAZADA';
+
+          this.mensajeDefensaOk =
+            `Votación completada (${totalVotos}/${totalJurados}, mayoría ${mayoria}). La propuesta "${propuesta.titulo}" quedó ${etiquetaDictamen} en defensa presencial.`;
+        } else {
+          this.mensajeDefensaOk =
+            `Tu voto fue registrado en tiempo real (${totalVotos} de ${totalJurados} jurados habilitados han votado).`;
+        }
+
+        this.observacionesDefensaJurado[propuesta.id] = '';
+        await this.cargarEstadoDefensaPresencial(true);
+        if (this.mostrarHistorialDocente) {
+          await this.cargarHistorialTodosEstudiantesDocente();
+        }
+      } finally {
+        this.votandoDefensaId = null;
+      }
+    }
+  }
+};
