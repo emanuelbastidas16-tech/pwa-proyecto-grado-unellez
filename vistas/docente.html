@@ -1,6 +1,9 @@
 <div>
   <div class="info-list">
     <p><strong>Tipo de cuenta:</strong> Docente</p>
+    <p v-if="periodoActivoNombre">
+      <strong>Período académico activo:</strong> {{ periodoActivoNombre }}
+    </p>
     <p v-if="perfilDocente && Array.isArray(perfilDocente.titulos_academicos) && perfilDocente.titulos_academicos.length > 0">
       <strong>Títulos académicos:</strong> {{ perfilDocente.titulos_academicos.join(', ') }}
     </p>
@@ -9,21 +12,22 @@
     </p>
   </div>
 
-  <!-- Pantalla de espera cuando el docente aún no tiene roles asignados -->
+  <!-- Pantalla de espera cuando el docente aún no tiene roles asignados en el período activo -->
   <div
     v-if="perfilDocente && !perfilDocente.es_superusuario && rolesDocente.length === 0"
     class="alert-waiting"
   >
     <h3 style="margin-bottom: 6px; color: #92400e;">Cuenta registrada — En espera de asignación de rol</h3>
     <p style="font-size: 0.9rem; line-height: 1.45;">
-      Tu registro individual como docente ya quedó guardado. Debes esperar a que el
-      <strong>Superusuario</strong> (para roles de dirección) o el <strong>Jefe de Subprograma</strong>
-      (para roles operativos) te asignen un rol para habilitar tu módulo de trabajo.
+      No tienes un rol asignado en el período académico activo
+      <strong v-if="periodoActivoNombre">({{ periodoActivoNombre }})</strong>.
+      Debes esperar a que el <strong>Superusuario</strong> (para roles de dirección) o el
+      <strong>Jefe de Subprograma</strong> (para roles operativos) te asignen un rol para habilitar tu módulo de trabajo en este período.
     </p>
   </div>
 
   <div v-else class="info-list">
-    <p><strong>Cargos / Roles asignados:</strong></p>
+    <p><strong>Cargos / Roles asignados en el período activo:</strong></p>
     <div v-if="rolesDocente.length > 0">
       <span
         v-for="r in rolesDocente"
@@ -34,7 +38,7 @@
       </span>
     </div>
     <p v-else-if="!(perfilDocente && perfilDocente.es_superusuario)" style="color: #64748b;">
-      Sin roles asignados aún.
+      Sin roles asignados en el período activo.
     </p>
 
     <div v-if="mensajeDocenteOk" class="alert-success" style="margin-top: 12px;">{{ mensajeDocenteOk }}</div>

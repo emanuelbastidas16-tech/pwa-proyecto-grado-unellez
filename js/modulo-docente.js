@@ -21,21 +21,37 @@ window.ModuloDocente = {
       mostrarHistorialDocente: false,
       cargandoHistorialDocente: false,
       estudiantesHistorialDocente: [],
-      estudianteHistorialSeleccionadoId: null
+      estudianteHistorialSeleccionadoId: null,
+      alternandoLikeId: null
     };
   },
 
   computed: {
     esDocenteDeSeccion() {
       if (this.tipoUsuario !== 'docente') return false;
-      const tieneRolSeccion = this.rolesDocente.some(
+      const rolesVigentes =
+        this.periodoActivoId !== null && this.periodoActivoId !== undefined
+          ? this.rolesDocente.filter(r => Number(r.periodo_id) === Number(this.periodoActivoId))
+          : this.rolesDocente;
+
+      const seccionesVigentes =
+        this.periodoActivoId !== null && this.periodoActivoId !== undefined
+          ? this.seccionesDocente.filter(s => Number(s.periodo_id) === Number(this.periodoActivoId))
+          : this.seccionesDocente;
+
+      const tieneRolSeccion = rolesVigentes.some(
         r => r.cargo === 'docente_proyecto_grado' || r.cargo === 'docente_seccion' || r.cargo === 'docente'
       );
-      return tieneRolSeccion || this.seccionesDocente.length > 0;
+      return tieneRolSeccion || seccionesVigentes.length > 0;
     },
     esDocenteComision() {
       if (this.tipoUsuario !== 'docente') return false;
-      return this.rolesDocente.some(
+      const rolesVigentes =
+        this.periodoActivoId !== null && this.periodoActivoId !== undefined
+          ? this.rolesDocente.filter(r => Number(r.periodo_id) === Number(this.periodoActivoId))
+          : this.rolesDocente;
+
+      return rolesVigentes.some(
         r => r.cargo === 'comision_jurado' || r.cargo === 'comision' || r.cargo === 'jurado'
       );
     },
@@ -113,6 +129,7 @@ window.ModuloDocente = {
       this.cargandoHistorialDocente = false;
       this.estudiantesHistorialDocente = [];
       this.estudianteHistorialSeleccionadoId = null;
+      this.alternandoLikeId = null;
     },
 
     obtenerVotosComisionParaDocente(propuestaId) {

@@ -30,6 +30,8 @@ createApp({
         perfilDocente: null,
         perfilEstudiante: null,
         rolesDocente: [],
+        periodoActivoId: null,
+        periodoActivoNombre: '',
         errorAuth: '',
         errorPerfil: '',
         errorDocente: '',
@@ -223,6 +225,38 @@ createApp({
         this.formRegistroDocente.titulos_academicos.splice(indice, 1);
       },
 
+      async obtenerPeriodoActivoId() {
+        const tablas = ['periodos_academicos', 'periodos'];
+        for (const tabla of tablas) {
+          const { data, error } = await sb
+            .from(tabla)
+            .select('id, codigo, activo')
+            .eq('activo', true)
+            .order('id', { ascending: false })
+            .limit(1);
+
+          if (!error && Array.isArray(data) && data.length > 0) {
+            const p = data[0];
+            return {
+              id: p.id,
+              nombre: p.codigo || `Período ${p.id}`
+            };
+          }
+        }
+
+        if (Array.isArray(this.periodosAcademicos) && this.periodosAcademicos.length > 0) {
+          const activo = this.periodosAcademicos.find(p => Boolean(p.activo));
+          if (activo) {
+            return {
+              id: activo.id,
+              nombre: activo.codigo || activo.nombre || `Período ${activo.id}`
+            };
+          }
+        }
+
+        return { id: null, nombre: '' };
+      },
+
       async verificarTokenInvitacionUrl() {
         const params = new URLSearchParams(window.location.search);
         const token = (params.get('token') || '').trim();
@@ -319,6 +353,8 @@ createApp({
         this.perfilDocente = null;
         this.perfilEstudiante = null;
         this.rolesDocente = [];
+        this.periodoActivoId = null;
+        this.periodoActivoNombre = '';
         this.errorPerfil = '';
         this.errorDocente = '';
         this.mensajeDocenteOk = '';
@@ -507,6 +543,10 @@ createApp({
         this.cargandoPerfil = true;
 
         try {
+          const periodoActivo = await this.obtenerPeriodoActivoId();
+          this.periodoActivoId = periodoActivo.id;
+          this.periodoActivoNombre = periodoActivo.nombre;
+
           const { data: docente, error: errDocente } = await sb
             .from('docentes')
             .select('*')
@@ -531,8 +571,16 @@ createApp({
 
             if (errRoles) {
               console.error('Error consultando asignaciones_roles:', errRoles);
+              this.rolesDocente = [];
             } else {
-              this.rolesDocente = roles || [];
+              const todosRoles = roles || [];
+              if (this.periodoActivoId !== null && this.periodoActivoId !== undefined) {
+                this.rolesDocente = todosRoles.filter(
+                  r => Number(r.periodo_id) === Number(this.periodoActivoId)
+                );
+              } else {
+                this.rolesDocente = todosRoles;
+              }
             }
 
             const { data: secciones, error: errSecciones } = await sb
@@ -543,8 +591,17 @@ createApp({
 
             if (errSecciones) {
               console.error('Error consultando secciones:', errSecciones);
+              this.seccionesDocente = [];
             } else {
-              this.seccionesDocente = secciones || [];
+              const todasSecciones = secciones || [];
+              if (this.periodoActivoId !== null && this.periodoActivoId !== undefined) {
+                this.seccionesDocente = todasSecciones.filter(
+                  s => Number(s.periodo_id) === Number(this.periodoActivoId)
+                );
+              } else {
+                this.seccionesDocente = todasSecciones;
+              }
+
               const mapaFechas = {};
               this.seccionesDocente.forEach(s => {
                 mapaFechas[s.id] = this.isoToDatetimeLocal(s.fecha_limite);

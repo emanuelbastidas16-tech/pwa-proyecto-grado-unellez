@@ -55,12 +55,13 @@
           >
             {{ per.codigo }} — {{ per.activo ? 'Activo' : 'Inactivo' }}
             <button
+              v-if="!per.activo"
               type="button"
               :disabled="actualizandoPeriodoId === per.id"
               style="background: transparent; border: none; font-weight: 700; cursor: pointer; padding: 0 2px; font-size: 0.78rem; color: #0f172a;"
               @click="alternarEstadoPeriodo(per)"
             >
-              {{ per.activo ? 'Desactivar' : 'Activar' }}
+              Activar
             </button>
           </span>
         </div>

@@ -211,6 +211,18 @@ window.ModuloGobernanza = {
 
       this.creandoPeriodo = true;
       try {
+        // Desactivar cualquier otro período antes de crear uno nuevo activo
+        const { error: errDesactivar } = await window.sbClient
+          .from('periodos_academicos')
+          .update({ activo: false })
+          .eq('activo', true);
+
+        if (errDesactivar) {
+          console.error('Error desactivando períodos anteriores:', errDesactivar);
+          this.errorDocente = `No se pudo desactivar el período anterior: ${errDesactivar.message}`;
+          return;
+        }
+
         const { data, error } = await window.sbClient
           .from('periodos_academicos')
           .insert([{ codigo, activo: true }])
@@ -224,10 +236,14 @@ window.ModuloGobernanza = {
         }
 
         this.nuevoCodigoPeriodo = '';
-        this.mensajeDocenteOk = `Período académico "${codigo}" creado correctamente.`;
+        this.mensajeDocenteOk = `Período académico "${codigo}" creado y establecido como el único período activo.`;
         await this.cargarDatosGobernanza();
         if (data?.id) {
           this.periodoSubprogramaId = data.id;
+          this.periodoSuperusuarioId = data.id;
+        }
+        if (this.usuarioAuth?.id && typeof this.cargarPerfilYContexto === 'function') {
+          await this.cargarPerfilYContexto(this.usuarioAuth.id);
         }
       } finally {
         this.creandoPeriodo = false;
@@ -238,22 +254,49 @@ window.ModuloGobernanza = {
       this.errorDocente = '';
       this.mensajeDocenteOk = '';
 
+      if (!periodo?.id) return;
+
+      // Si el período ya está activo, no permitimos desactivarlo directamente sin activar otro
+      if (periodo.activo) {
+        this.errorDocente = `El período "${periodo.codigo}" ya está activo. Solo puede haber un período activo a la vez; para cambiarlo, activa otro período.`;
+        return;
+      }
+
       this.actualizandoPeriodoId = periodo.id;
       try {
-        const nuevoEstado = !periodo.activo;
-        const { error } = await window.sbClient
+        // 1. Desactivar todos los demás períodos
+        const { error: errDesactivar } = await window.sbClient
           .from('periodos_academicos')
-          .update({ activo: nuevoEstado })
-          .eq('id', periodo.id);
+          .update({ activo: false })
+          .neq('id', periodo.id)
+          .eq('activo', true);
 
-        if (error) {
-          console.error('Error actualizando estado del período:', error);
-          this.errorDocente = `No se pudo actualizar el período: ${error.message}`;
+        if (errDesactivar) {
+          console.error('Error desactivando otros períodos:', errDesactivar);
+          this.errorDocente = `No se pudo desactivar el período anterior: ${errDesactivar.message}`;
           return;
         }
 
-        periodo.activo = nuevoEstado;
-        this.mensajeDocenteOk = `Período "${periodo.codigo}" marcado como ${nuevoEstado ? 'Activo' : 'Inactivo'}.`;
+        // 2. Activar únicamente el período seleccionado
+        const { error: errActivar } = await window.sbClient
+          .from('periodos_academicos')
+          .update({ activo: true })
+          .eq('id', periodo.id);
+
+        if (errActivar) {
+          console.error('Error activando el período seleccionado:', errActivar);
+          this.errorDocente = `No se pudo activar el período "${periodo.codigo}": ${errActivar.message}`;
+          return;
+        }
+
+        this.mensajeDocenteOk = `Período "${periodo.codigo}" activado. Los demás períodos quedaron inactivos.`;
+        await this.cargarDatosGobernanza();
+        this.periodoSubprogramaId = periodo.id;
+        this.periodoSuperusuarioId = periodo.id;
+
+        if (this.usuarioAuth?.id && typeof this.cargarPerfilYContexto === 'function') {
+          await this.cargarPerfilYContexto(this.usuarioAuth.id);
+        }
       } finally {
         this.actualizandoPeriodoId = null;
       }
