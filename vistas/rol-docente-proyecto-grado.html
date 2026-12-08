@@ -1,6 +1,89 @@
 <div v-if="esDocenteDeSeccion" class="subpanel-rol">
   <hr class="divider" />
 
+  <!-- MODO PROYECCIÓN A PANTALLA COMPLETA (VIDEO BEAM) -->
+  <div
+    v-if="pantallaCompletaDefensa && propuestaActivaDefensaObj"
+    style="position: fixed; inset: 0; z-index: 9999; background: #0f172a; color: #f8fafc; display: flex; flex-direction: column; justify-content: space-between; padding: 2rem; overflow-y: auto;"
+  >
+    <!-- Barra superior del modo proyección -->
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; border-bottom: 1px solid #334155; padding-bottom: 1rem;">
+      <div>
+        <span style="display: inline-block; background: #0284c7; color: #ffffff; font-weight: 700; font-size: 0.9rem; padding: 0.35rem 0.85rem; border-radius: 999px; letter-spacing: 0.03em;">
+          DEFENSA PRESENCIAL EN CURSO
+        </span>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+        <span style="background: #065f46; color: #ecfdf5; font-weight: 700; font-size: 1rem; padding: 0.45rem 1rem; border-radius: 8px; border: 1px solid #10b981;">
+          Votos registrados: {{ votosPropuestaActivaCount }} / {{ juradosHabilitadosCount }}
+        </span>
+
+        <button
+          type="button"
+          class="btn btn-secondary"
+          style="font-size: 0.95rem; padding: 0.55rem 1rem;"
+          @click="cerrarPantallaCompletaDefensa()"
+        >
+          Minimizar vista (Esc)
+        </button>
+      </div>
+    </div>
+
+    <!-- Título centrado de la propuesta -->
+    <div style="max-width: 1120px; width: 100%; margin: auto; text-align: center; padding: 2rem 1rem;">
+      <h1 style="margin: 0; font-size: clamp(2rem, 4vw, 3.35rem); line-height: 1.25; color: #ffffff; font-weight: 800;">
+        {{ propuestaActivaDefensaObj.titulo }}
+      </h1>
+    </div>
+
+    <!-- Pie inferior: cuadros a la izquierda, estudiante expositor arriba de la línea a la derecha y botón abajo a la derecha -->
+    <div style="width: 100%;">
+      <div style="display: flex; justify-content: flex-end; margin-bottom: 1rem;">
+        <div style="background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 0.95rem 1.5rem; text-align: right; min-width: 260px;">
+          <div style="font-size: 0.82rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.25rem;">
+            Estudiante Expositor
+          </div>
+          <div style="font-size: clamp(1.15rem, 2vw, 1.65rem); font-weight: 700; color: #f8fafc;">
+            {{ propuestaActivaDefensaObj.estudianteNombre }}
+          </div>
+          <div style="font-size: 0.98rem; color: #cbd5e1; margin-top: 0.2rem;">
+            <span v-if="propuestaActivaDefensaObj.estudianteCedula">C.I. {{ propuestaActivaDefensaObj.estudianteCedula }}</span>
+            <span v-if="propuestaActivaDefensaObj.estudianteCedula && propuestaActivaDefensaObj.codigoSeccion"> · </span>
+            <span v-if="propuestaActivaDefensaObj.codigoSeccion">Sección {{ propuestaActivaDefensaObj.codigoSeccion }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; border-top: 1px solid #334155; padding-top: 1rem;">
+        <div style="display: inline-flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
+          <span style="background: #1e293b; color: #38bdf8; border: 1px solid #0284c7; font-size: 1rem; font-weight: 700; padding: 0.4rem 0.95rem; border-radius: 8px;">
+            Propuesta {{ propuestaActivaDefensaObj.numero_propuesta }}
+          </span>
+          <span style="background: #1e293b; color: #e2e8f0; border: 1px solid #475569; font-size: 0.95rem; font-weight: 600; padding: 0.4rem 0.9rem; border-radius: 8px;">
+            Ronda {{ propuestaActivaDefensaObj.ronda }}
+          </span>
+          <span
+            v-if="propuestaActivaDefensaObj.propuesta_padre_id"
+            style="background: #78350f; color: #fef3c7; border: 1px solid #f59e0b; font-size: 0.92rem; font-weight: 600; padding: 0.4rem 0.9rem; border-radius: 8px;"
+          >
+            Propuesta Modificada
+          </span>
+        </div>
+
+        <button
+          type="button"
+          class="btn btn-danger"
+          style="font-size: 1rem; padding: 0.65rem 1.25rem;"
+          :disabled="guardandoSesionDefensa"
+          @click="seleccionarPropuestaActivaDefensa(propuestaActivaDefensaObj.id)"
+        >
+          {{ guardandoSesionDefensa ? 'Procesando...' : 'Retirar propuesta de proyección' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
   <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem;">
     <div>
       <h3 style="margin: 0;">Panel del Docente de Proyecto de Grado</h3>
@@ -29,7 +112,7 @@
     </div>
   </div>
 
-  <!-- PANEL EXCLUSIVO DE DEFENSA PRESENCIAL (PARA PROYECTAR EN VIDEO BEAM) -->
+  <!-- PANEL EXCLUSIVO DE DEFENSA PRESENCIAL -->
   <div
     v-if="panelDefensaAbierto"
     style="margin-bottom: 1.5rem; padding: 1.1rem; background: #f0f9ff; border: 2px solid #0284c7; border-radius: 8px;"
@@ -105,7 +188,7 @@
 
       <div v-if="!propuestaActivaDefensaObj" class="info-list" style="margin: 0;">
         <p class="subtitle" style="margin-bottom: 0;">
-          Ninguna propuesta está activa en este momento. Selecciona un estudiante de la lista inferior y luego elige su propuesta para proyectarla.
+          Ninguna propuesta está activa en este momento. Selecciona un estudiante de la lista inferior y luego elige su propuesta para proyectarla a pantalla completa.
         </p>
       </div>
 
@@ -126,7 +209,16 @@
           · <strong>Ronda {{ propuestaActivaDefensaObj.ronda }}</strong>
         </p>
 
-        <div style="margin-top: 0.75rem;">
+        <div style="margin-top: 0.75rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+          <button
+            type="button"
+            class="btn btn-primary"
+            style="font-size: 0.84rem;"
+            @click="abrirPantallaCompletaDefensa()"
+          >
+            Ver en pantalla completa
+          </button>
+
           <button
             type="button"
             class="btn btn-secondary"

@@ -2,6 +2,7 @@ window.ModuloDefensa = {
   data() {
     return {
       panelDefensaAbierto: false,
+      pantallaCompletaDefensa: false,
       seccionDefensaActivaId: null,
       cargandoDefensa: false,
       guardandoSesionDefensa: false,
@@ -17,7 +18,8 @@ window.ModuloDefensa = {
       votosDefensaPorPropuesta: {},
       observacionesDefensaJurado: {},
       canalRealtimeDefensa: null,
-      timerRefrescoDefensa: null
+      timerRefrescoDefensa: null,
+      listenerTeclaEscDefensa: null
     };
   },
 
@@ -116,6 +118,7 @@ window.ModuloDefensa = {
     limpiarContextoDefensa() {
       this.detenerSincronizacionDefensa();
       this.panelDefensaAbierto = false;
+      this.pantallaCompletaDefensa = false;
       this.seccionDefensaActivaId = null;
       this.cargandoDefensa = false;
       this.guardandoSesionDefensa = false;
@@ -130,6 +133,16 @@ window.ModuloDefensa = {
       this.estudianteDefensaSeleccionadoId = null;
       this.votosDefensaPorPropuesta = {};
       this.observacionesDefensaJurado = {};
+    },
+
+    abrirPantallaCompletaDefensa() {
+      if (this.propuestaActivaDefensaObj) {
+        this.pantallaCompletaDefensa = true;
+      }
+    },
+
+    cerrarPantallaCompletaDefensa() {
+      this.pantallaCompletaDefensa = false;
     },
 
     async abrirPanelDefensaPresencial(seccionId = null) {
@@ -152,6 +165,7 @@ window.ModuloDefensa = {
 
     cerrarPanelDefensaPresencial() {
       this.panelDefensaAbierto = false;
+      this.pantallaCompletaDefensa = false;
       this.seccionDefensaActivaId = null;
       this.estudianteDefensaSeleccionadoId = null;
       this.errorDefensa = '';
@@ -165,6 +179,13 @@ window.ModuloDefensa = {
 
     iniciarSincronizacionDefensa() {
       this.detenerSincronizacionDefensa();
+
+      this.listenerTeclaEscDefensa = (e) => {
+        if (e.key === 'Escape' && this.pantallaCompletaDefensa) {
+          this.cerrarPantallaCompletaDefensa();
+        }
+      };
+      window.addEventListener('keydown', this.listenerTeclaEscDefensa);
 
       if (window.sbClient && typeof window.sbClient.channel === 'function') {
         this.canalRealtimeDefensa = window.sbClient
@@ -201,6 +222,10 @@ window.ModuloDefensa = {
     },
 
     detenerSincronizacionDefensa() {
+      if (this.listenerTeclaEscDefensa) {
+        window.removeEventListener('keydown', this.listenerTeclaEscDefensa);
+        this.listenerTeclaEscDefensa = null;
+      }
       if (this.timerRefrescoDefensa) {
         clearInterval(this.timerRefrescoDefensa);
         this.timerRefrescoDefensa = null;
@@ -235,10 +260,9 @@ window.ModuloDefensa = {
       this.errorDefensa = '';
       this.mensajeDefensaOk = '';
 
-      this.propuestaActivaDefensaId =
-        Number(this.propuestaActivaDefensaId) === Number(propuestaId)
-          ? null
-          : Number(propuestaId);
+      const estabaActiva = Number(this.propuestaActivaDefensaId) === Number(propuestaId);
+      this.propuestaActivaDefensaId = estabaActiva ? null : Number(propuestaId);
+      this.pantallaCompletaDefensa = !estabaActiva;
 
       await this.persistirSesionDefensa();
     },
@@ -268,6 +292,9 @@ window.ModuloDefensa = {
         if (data) {
           this.sesionDefensaActiva = data;
           this.propuestaActivaDefensaId = data.propuesta_activa_id || null;
+          if (!this.propuestaActivaDefensaId) {
+            this.pantallaCompletaDefensa = false;
+          }
           this.juradosHabilitadosIds = Array.isArray(data.jurados_habilitados)
             ? data.jurados_habilitados
             : this.juradosHabilitadosIds;
@@ -343,6 +370,7 @@ window.ModuloDefensa = {
         if (!listaDefensa.length) {
           this.propuestasDefensaPendientes = [];
           this.propuestaActivaDefensaId = null;
+          this.pantallaCompletaDefensa = false;
           this.estudianteDefensaSeleccionadoId = null;
           this.votosDefensaPorPropuesta = {};
           return;
@@ -442,8 +470,12 @@ window.ModuloDefensa = {
             p => Number(p.id) === Number(sesion.propuesta_activa_id)
           );
           this.propuestaActivaDefensaId = existeActiva ? Number(sesion.propuesta_activa_id) : null;
+          if (!this.propuestaActivaDefensaId) {
+            this.pantallaCompletaDefensa = false;
+          }
         } else {
           this.propuestaActivaDefensaId = null;
+          this.pantallaCompletaDefensa = false;
         }
       } finally {
         if (!silencioso) {
