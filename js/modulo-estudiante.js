@@ -53,11 +53,15 @@ window.ModuloEstudiante = {
         p => p.etapa_actual === 'defensa_presencial'
       );
     },
+    propuestasEnDefensaPendientesEstudiante() {
+      return this.propuestasEstudiante.filter(
+        p => p.etapa_actual === 'defensa_presencial' && p.estatus === 'pendiente'
+      );
+    },
     yaEstaEnDefensaPresencial() {
-      return this.propuestasEnDefensaEstudiante.length > 0;
+      return this.propuestasEnDefensaPendientesEstudiante.length > 0;
     },
     puedeElegirDefensaPresencial() {
-      if (this.yaEstaEnDefensaPresencial) return false;
       const tienePendientesRevision = this.propuestasEstudiante.some(
         p => p.estatus === 'pendiente'
       );
@@ -82,15 +86,11 @@ window.ModuloEstudiante = {
     },
     puedeEnviarNuevaPropuesta() {
       if (this.cargandoPropuestas) return true;
-      if (this.yaEstaEnDefensaPresencial) return false;
       if (!this.propuestasPrincipalesEstudiante.length) return true;
 
       return this.propuestasNoRechazadasEstudiante.length < this.minPropuestasObligatorias;
     },
     motivoBloqueoNuevaPropuesta() {
-      if (this.yaEstaEnDefensaPresencial) {
-        return 'Ya confirmaste tu pase a Defensa Presencial con tus propuestas aprobadas.';
-      }
       if (this.propuestasNoRechazadasEstudiante.length >= this.minPropuestasObligatorias) {
         return 'Ya tienes tus 3 propuestas activas o aprobadas. Si alguna es rechazada por el docente o por la comisión, se habilitará el formulario para reemplazarla.';
       }

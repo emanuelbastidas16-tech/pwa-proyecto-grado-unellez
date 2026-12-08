@@ -1,4 +1,51 @@
 <div v-if="esDocenteComision" style="margin-top: 20px;">
+  <!-- MODAL DE CONFIRMACIÓN DE VOTO EN DEFENSA PRESENCIAL -->
+  <div
+    v-if="confirmacionVotoDefensa"
+    style="position: fixed; inset: 0; z-index: 9999; background: rgba(15, 23, 42, 0.72); display: flex; align-items: center; justify-content: center; padding: 1rem;"
+  >
+    <div style="background: #ffffff; border-radius: 12px; max-width: 460px; width: 100%; padding: 1.35rem; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.25); border: 1px solid #cbd5e1;">
+      <h4 style="margin: 0 0 0.5rem 0; color: #0f3d6e; font-size: 1.15rem;">
+        ¿Estás seguro que ese va a ser tu voto final?
+      </h4>
+
+      <p style="margin: 0 0 0.75rem 0; font-size: 0.94rem; color: #334155; line-height: 1.45;">
+        Vas a registrar el dictamen
+        <strong style="color: #0f172a;">{{ confirmacionVotoDefensa.etiquetaVoto }}</strong>
+        para la propuesta
+        <strong>"{{ confirmacionVotoDefensa.propuesta.titulo }}"</strong>
+        de <strong>{{ confirmacionVotoDefensa.propuesta.estudianteNombre }}</strong>.
+      </p>
+
+      <div
+        v-if="confirmacionVotoDefensa.observacion"
+        style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.65rem 0.75rem; margin-bottom: 0.9rem; font-size: 0.88rem; color: #475569;"
+      >
+        <strong>Observación:</strong> {{ confirmacionVotoDefensa.observacion }}
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 0.6rem; flex-wrap: wrap;">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          :disabled="votandoDefensaId !== null"
+          @click.stop.prevent="cancelarConfirmacionVotoDefensa()"
+        >
+          No, volver a elegir
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-primary"
+          :disabled="votandoDefensaId !== null"
+          @click.stop.prevent="confirmarYRegistrarVotoDefensa()"
+        >
+          Sí, confirmar voto
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- DEFENSA PRESENCIAL EN TIEMPO REAL PARA EL MIEMBRO DE COMISIÓN -->
   <div
     style="margin-bottom: 20px; padding: 1rem; background: #f0f9ff; border: 1px solid #0284c7; border-radius: 8px;"
@@ -59,7 +106,7 @@
           type="button"
           class="btn btn-success"
           :disabled="votandoDefensaId === propuestaActivaDefensaObj.id"
-          @click="emitirVotoDefensaPresencial(propuestaActivaDefensaObj, 'aprobar')"
+          @click.stop.prevent="solicitarConfirmacionVotoDefensa(propuestaActivaDefensaObj, 'aprobar')"
         >
           {{ votandoDefensaId === propuestaActivaDefensaObj.id ? 'Registrando voto...' : 'Aprobar' }}
         </button>
@@ -68,7 +115,7 @@
           type="button"
           class="btn btn-secondary"
           :disabled="votandoDefensaId === propuestaActivaDefensaObj.id"
-          @click="emitirVotoDefensaPresencial(propuestaActivaDefensaObj, 'aprobar_con_modificacion')"
+          @click.stop.prevent="solicitarConfirmacionVotoDefensa(propuestaActivaDefensaObj, 'aprobar_con_modificacion')"
         >
           {{ votandoDefensaId === propuestaActivaDefensaObj.id ? 'Registrando voto...' : 'Aprobar con modificación' }}
         </button>
@@ -77,7 +124,7 @@
           type="button"
           class="btn btn-danger"
           :disabled="votandoDefensaId === propuestaActivaDefensaObj.id"
-          @click="emitirVotoDefensaPresencial(propuestaActivaDefensaObj, 'rechazar')"
+          @click.stop.prevent="solicitarConfirmacionVotoDefensa(propuestaActivaDefensaObj, 'rechazar')"
         >
           {{ votandoDefensaId === propuestaActivaDefensaObj.id ? 'Registrando voto...' : 'Rechazar' }}
         </button>

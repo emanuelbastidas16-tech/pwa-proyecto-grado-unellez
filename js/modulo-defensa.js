@@ -17,6 +17,7 @@ window.ModuloDefensa = {
       estudianteDefensaSeleccionadoId: null,
       votosDefensaPorPropuesta: {},
       observacionesDefensaJurado: {},
+      confirmacionVotoDefensa: null,
       canalRealtimeDefensa: null,
       timerRefrescoDefensa: null,
       listenerTeclaEscDefensa: null
@@ -133,6 +134,7 @@ window.ModuloDefensa = {
       this.estudianteDefensaSeleccionadoId = null;
       this.votosDefensaPorPropuesta = {};
       this.observacionesDefensaJurado = {};
+      this.confirmacionVotoDefensa = null;
     },
 
     abrirPantallaCompletaDefensa() {
@@ -181,8 +183,14 @@ window.ModuloDefensa = {
       this.detenerSincronizacionDefensa();
 
       this.listenerTeclaEscDefensa = (e) => {
-        if (e.key === 'Escape' && this.pantallaCompletaDefensa) {
-          this.cerrarPantallaCompletaDefensa();
+        if (e.key === 'Escape') {
+          if (this.confirmacionVotoDefensa) {
+            this.cancelarConfirmacionVotoDefensa();
+            return;
+          }
+          if (this.pantallaCompletaDefensa) {
+            this.cerrarPantallaCompletaDefensa();
+          }
         }
       };
       window.addEventListener('keydown', this.listenerTeclaEscDefensa);
@@ -306,6 +314,7 @@ window.ModuloDefensa = {
 
     async cargarEstadoDefensaPresencial(silencioso = false) {
       if (!window.sbClient) return;
+      if (this.confirmacionVotoDefensa && silencioso) return;
       if (!silencioso) {
         this.cargandoDefensa = true;
         this.errorDefensa = '';
@@ -472,16 +481,71 @@ window.ModuloDefensa = {
           this.propuestaActivaDefensaId = existeActiva ? Number(sesion.propuesta_activa_id) : null;
           if (!this.propuestaActivaDefensaId) {
             this.pantallaCompletaDefensa = false;
+            this.confirmacionVotoDefensa = null;
           }
         } else {
           this.propuestaActivaDefensaId = null;
           this.pantallaCompletaDefensa = false;
+          this.confirmacionVotoDefensa = null;
         }
       } finally {
         if (!silencioso) {
           this.cargandoDefensa = false;
         }
       }
+    },
+
+    solicitarConfirmacionVotoDefensa(propuesta, votoDeseado) {
+      this.errorDefensa = '';
+      this.mensajeDefensaOk = '';
+
+      if (!this.usuarioAuth?.id) {
+        this.errorDefensa = 'No se pudo identificar al miembro de la comisión.';
+        return;
+      }
+
+      if (!this.propuestaActivaDefensaId || Number(this.propuestaActivaDefensaId) !== Number(propuesta.id)) {
+        this.errorDefensa = 'Esta propuesta no está actualmente habilitada en proyección por el docente de proyecto de grado.';
+        return;
+      }
+
+      if (!this.estoyHabilitadoEnDefensa) {
+        this.errorDefensa = 'No estás habilitado para votar en esta sesión de defensa presencial.';
+        return;
+      }
+
+      const obs = (this.observacionesDefensaJurado[propuesta.id] || '').trim();
+      if ((votoDeseado === 'rechazar' || votoDeseado === 'aprobar_con_modificacion') && !obs) {
+        this.errorDefensa =
+          votoDeseado === 'aprobar_con_modificacion'
+            ? 'Debes indicar las modificaciones solicitadas en la defensa presencial.'
+            : 'Debes indicar el motivo del rechazo en la defensa presencial.';
+        return;
+      }
+
+      const etiquetas = {
+        aprobar: 'Aprobar',
+        aprobar_con_modificacion: 'Aprobar con modificación',
+        rechazar: 'Rechazar'
+      };
+
+      this.confirmacionVotoDefensa = {
+        propuesta,
+        votoDeseado,
+        etiquetaVoto: etiquetas[votoDeseado] || votoDeseado,
+        observacion: obs
+      };
+    },
+
+    cancelarConfirmacionVotoDefensa() {
+      this.confirmacionVotoDefensa = null;
+    },
+
+    async confirmarYRegistrarVotoDefensa() {
+      if (!this.confirmacionVotoDefensa) return;
+      const { propuesta, votoDeseado } = this.confirmacionVotoDefensa;
+      this.confirmacionVotoDefensa = null;
+      await this.emitirVotoDefensaPresencial(propuesta, votoDeseado);
     },
 
     async emitirVotoDefensaPresencial(propuesta, votoDeseado) {

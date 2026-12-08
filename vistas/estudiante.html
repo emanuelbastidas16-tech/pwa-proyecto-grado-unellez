@@ -60,15 +60,15 @@
     </div>
   </div>
 
-  <!-- Aviso cuando ya confirmó su pase a Defensa Presencial -->
+  <!-- Aviso cuando tiene propuestas activas/pendientes en Defensa Presencial -->
   <div
     v-if="yaEstaEnDefensaPresencial"
     class="alert-success"
   >
     <strong>Fase actual: Defensa Presencial.</strong>
-    Tienes {{ propuestasEnDefensaEstudiante.length }}
-    {{ propuestasEnDefensaEstudiante.length === 1 ? 'propuesta lista' : 'propuestas listas' }}
-    para presentar ante el jurado en la defensa presencial.
+    Tienes {{ propuestasEnDefensaPendientesEstudiante.length }}
+    {{ propuestasEnDefensaPendientesEstudiante.length === 1 ? 'propuesta pendiente' : 'propuestas pendientes' }}
+    en la fase de defensa presencial.
   </div>
 
   <!-- Formulario para enviar las propuestas -->
