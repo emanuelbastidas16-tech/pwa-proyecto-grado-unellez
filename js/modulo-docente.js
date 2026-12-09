@@ -620,7 +620,7 @@ window.ModuloDocente = {
         }
 
         // Mantiene las propuestas aún no votadas por el jurado y las que él aprobó
-        // para permitirle dar o quitar "Me gusta" tras aprobar.
+        // para permitirle dar o quitar "Me gusta" tras aprobar (con votación ya bloqueada).
         const propuestasVisiblesJurado = propuestas.filter(p => {
           const votoPrevio = mapaMiVoto[p.id];
           if (!votoPrevio) return true;
@@ -766,6 +766,11 @@ window.ModuloDocente = {
         return;
       }
 
+      if (propuesta.miVoto) {
+        this.errorDocente = 'Ya confirmaste tu voto en esta propuesta en segundo filtro y no es posible realizar otro voto.';
+        return;
+      }
+
       const obs = (this.observacionesComision[propuesta.id] || '').trim();
       if ((estatusFinal === 'rechazado' || estatusFinal === 'aprobado_con_modificacion') && !obs) {
         this.errorDocente =
@@ -792,7 +797,7 @@ window.ModuloDocente = {
               jurado_id: this.usuarioAuth.id,
               voto: votoEmitido,
               observacion: obs || null,
-              le_gusta: votoEmitido === 'aprobar' ? Boolean(propuesta.leGusta) : false,
+              le_gusta: false,
               actualizado_en: new Date().toISOString()
             }],
             { onConflict: 'propuesta_id,jurado_id' }

@@ -96,16 +96,21 @@
         <textarea
           :id="'obsDefensa_' + propuestaActivaDefensaObj.id"
           rows="2"
+          :disabled="yaVoteDefensaPropuestaActiva || votandoDefensaId === propuestaActivaDefensaObj.id"
           v-model.trim="observacionesDefensaJurado[propuestaActivaDefensaObj.id]"
           placeholder="Escribe las observaciones o modificaciones acordadas en la defensa..."
         ></textarea>
+      </div>
+
+      <div v-if="yaVoteDefensaPropuestaActiva" class="alert-success" style="margin-bottom: 10px;">
+        Tu voto en defensa presencial ya fue confirmado y bloqueado para esta propuesta.
       </div>
 
       <div class="action-row">
         <button
           type="button"
           class="btn btn-success"
-          :disabled="votandoDefensaId === propuestaActivaDefensaObj.id"
+          :disabled="yaVoteDefensaPropuestaActiva || votandoDefensaId === propuestaActivaDefensaObj.id"
           @click.stop.prevent="solicitarConfirmacionVotoDefensa(propuestaActivaDefensaObj, 'aprobar')"
         >
           {{ votandoDefensaId === propuestaActivaDefensaObj.id ? 'Registrando voto...' : 'Aprobar' }}
@@ -114,7 +119,7 @@
         <button
           type="button"
           class="btn btn-secondary"
-          :disabled="votandoDefensaId === propuestaActivaDefensaObj.id"
+          :disabled="yaVoteDefensaPropuestaActiva || votandoDefensaId === propuestaActivaDefensaObj.id"
           @click.stop.prevent="solicitarConfirmacionVotoDefensa(propuestaActivaDefensaObj, 'aprobar_con_modificacion')"
         >
           {{ votandoDefensaId === propuestaActivaDefensaObj.id ? 'Registrando voto...' : 'Aprobar con modificación' }}
@@ -123,7 +128,7 @@
         <button
           type="button"
           class="btn btn-danger"
-          :disabled="votandoDefensaId === propuestaActivaDefensaObj.id"
+          :disabled="yaVoteDefensaPropuestaActiva || votandoDefensaId === propuestaActivaDefensaObj.id"
           @click.stop.prevent="solicitarConfirmacionVotoDefensa(propuestaActivaDefensaObj, 'rechazar')"
         >
           {{ votandoDefensaId === propuestaActivaDefensaObj.id ? 'Registrando voto...' : 'Rechazar' }}
@@ -229,16 +234,21 @@
             <textarea
               :id="'obsComision_' + propCom.id"
               rows="2"
+              :disabled="Boolean(propCom.miVoto) || evaluandoComisionId === propCom.id"
               v-model.trim="observacionesComision[propCom.id]"
               placeholder="Escribe las observaciones o modificaciones solicitadas por la comisión..."
             ></textarea>
+          </div>
+
+          <div v-if="propCom.miVoto" class="alert-success" style="margin-bottom: 8px;">
+            Tu voto ya fue confirmado y bloqueado para esta propuesta.
           </div>
 
           <div class="action-row">
             <button
               type="button"
               class="btn btn-success"
-              :disabled="evaluandoComisionId === propCom.id"
+              :disabled="Boolean(propCom.miVoto) || evaluandoComisionId === propCom.id"
               @click="evaluarPropuestaComision(propCom, 'aprobado')"
             >
               {{ evaluandoComisionId === propCom.id ? 'Guardando...' : 'Aprobar' }}
@@ -247,7 +257,7 @@
             <button
               type="button"
               class="btn btn-secondary"
-              :disabled="evaluandoComisionId === propCom.id"
+              :disabled="Boolean(propCom.miVoto) || evaluandoComisionId === propCom.id"
               @click="evaluarPropuestaComision(propCom, 'aprobado_con_modificacion')"
             >
               {{ evaluandoComisionId === propCom.id ? 'Guardando...' : 'Aprobar con modificación' }}
@@ -256,7 +266,7 @@
             <button
               type="button"
               class="btn btn-danger"
-              :disabled="evaluandoComisionId === propCom.id"
+              :disabled="Boolean(propCom.miVoto) || evaluandoComisionId === propCom.id"
               @click="evaluarPropuestaComision(propCom, 'rechazar')"
             >
               {{ evaluandoComisionId === propCom.id ? 'Guardando...' : 'Rechazar' }}

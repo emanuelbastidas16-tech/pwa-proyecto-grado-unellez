@@ -87,6 +87,9 @@ window.ModuloDefensa = {
       const encontrado = lista.find(v => v.jurado_id === uid);
       return encontrado ? String(encontrado.voto || '').trim().toLowerCase() : null;
     },
+    yaVoteDefensaPropuestaActiva() {
+      return Boolean(this.miVotoDefensaPropuestaActiva);
+    },
     miLikeDefensaPropuestaActiva() {
       const prop = this.propuestaActivaDefensaObj;
       if (!prop) return false;
@@ -615,6 +618,12 @@ window.ModuloDefensa = {
         return;
       }
 
+      const listaVotosProp = this.votosDefensaPorPropuesta[propuesta.id] || [];
+      if (listaVotosProp.some(v => v.jurado_id === this.usuarioAuth.id)) {
+        this.errorDefensa = 'Ya confirmaste tu voto en esta propuesta para la defensa presencial y no es posible realizar otro voto.';
+        return;
+      }
+
       if (!this.propuestaActivaDefensaId || Number(this.propuestaActivaDefensaId) !== Number(propuesta.id)) {
         this.errorDefensa = 'Esta propuesta no está actualmente habilitada en proyección por el docente de proyecto de grado.';
         return;
@@ -665,6 +674,12 @@ window.ModuloDefensa = {
 
       if (!this.usuarioAuth?.id) {
         this.errorDefensa = 'No se pudo identificar al miembro de la comisión.';
+        return;
+      }
+
+      const listaVotosProp = this.votosDefensaPorPropuesta[propuesta.id] || [];
+      if (listaVotosProp.some(v => v.jurado_id === this.usuarioAuth.id)) {
+        this.errorDefensa = 'Ya confirmaste tu voto en esta propuesta para la defensa presencial y no es posible realizar otro voto.';
         return;
       }
 
