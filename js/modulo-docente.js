@@ -283,6 +283,9 @@ window.ModuloDocente = {
       if (this.mostrarHistorialDocente) {
         this.estudianteHistorialSeleccionadoId = null;
         this.votacionesAbiertasPropuesta = {};
+        if (typeof this.votosDefensaAbiertosPropuesta === 'object' && this.votosDefensaAbiertosPropuesta !== null) {
+          this.votosDefensaAbiertosPropuesta = {};
+        }
         await this.cargarHistorialTodosEstudiantesDocente();
       }
     },
@@ -309,7 +312,7 @@ window.ModuloDocente = {
 
       const { data: votosRows, error: errVotos } = await window.sbClient
         .from('votos_comision')
-        .select('id, propuesta_id, jurado_id, voto, observacion, actualizado_en')
+        .select('id, propuesta_id, jurado_id, voto, observacion, le_gusta, actualizado_en')
         .in('propuesta_id', idsLimpios)
         .order('id', { ascending: true });
 
@@ -341,6 +344,7 @@ window.ModuloDocente = {
         agrupados[v.propuesta_id].push({
           ...v,
           voto: votoLimpio,
+          le_gusta: Boolean(v.le_gusta),
           juradoNombre: mapaJurados[v.jurado_id] || 'Miembro de comisión'
         });
       });
@@ -398,6 +402,9 @@ window.ModuloDocente = {
 
         const idsPropuestas = (todasPropuestas || []).map(p => p.id);
         await this.cargarVotosParaDocenteSeccion(idsPropuestas);
+        if (typeof this.cargarVotosDefensaParaDocenteSeccion === 'function') {
+          await this.cargarVotosDefensaParaDocenteSeccion(idsPropuestas);
+        }
 
         const { agrupadas: propuestasPorEstudiante } =
           this.construirNumeracionSegura(todasPropuestas || []);
@@ -593,31 +600,41 @@ window.ModuloDocente = {
           return;
         }
 
-        // Consulta el voto propio del jurado actual para ocultar las propuestas que ya votó
+        // Consulta el voto y el estado de "Me gusta" del jurado actual en segundo filtro
         const idsPropuestas = propuestas.map(p => p.id);
         const mapaMiVoto = {};
         if (this.usuarioAuth?.id && idsPropuestas.length > 0) {
           const { data: misVotos } = await window.sbClient
             .from('votos_comision')
-            .select('propuesta_id, voto, observacion')
+            .select('propuesta_id, voto, observacion, le_gusta')
             .eq('jurado_id', this.usuarioAuth.id)
             .in('propuesta_id', idsPropuestas);
 
           (misVotos || []).forEach(v => {
-            mapaMiVoto[v.propuesta_id] = v;
+            mapaMiVoto[v.propuesta_id] = {
+              voto: String(v.voto || '').trim().toLowerCase(),
+              observacion: v.observacion || '',
+              le_gusta: Boolean(v.le_gusta)
+            };
           });
         }
 
-        const propuestasPendientesJurado = propuestas.filter(p => !mapaMiVoto[p.id]);
+        // Mantiene las propuestas aún no votadas por el jurado y las que él aprobó
+        // para permitirle dar o quitar "Me gusta" tras aprobar.
+        const propuestasVisiblesJurado = propuestas.filter(p => {
+          const votoPrevio = mapaMiVoto[p.id];
+          if (!votoPrevio) return true;
+          return votoPrevio.voto === 'aprobar';
+        });
 
-        if (propuestasPendientesJurado.length === 0) {
+        if (propuestasVisiblesJurado.length === 0) {
           this.propuestasComision = [];
           this.estudianteComisionSeleccionadoId = null;
           return;
         }
 
         const idsEstudiantes = [
-          ...new Set(propuestasPendientesJurado.map(p => p.estudiante_id).filter(Boolean))
+          ...new Set(propuestasVisiblesJurado.map(p => p.estudiante_id).filter(Boolean))
         ];
 
         let mapaNumero = new Map();
@@ -674,10 +691,11 @@ window.ModuloDocente = {
           };
         });
 
-        this.propuestasComision = propuestasPendientesJurado.map(p => {
+        this.propuestasComision = propuestasVisiblesJurado.map(p => {
           const estInfo = mapaEstudiantes[p.estudiante_id] || {};
+          const votoPrevio = mapaMiVoto[p.id] || null;
           if (this.observacionesComision[p.id] === undefined) {
-            this.observacionesComision[p.id] = p.observacion_comision || '';
+            this.observacionesComision[p.id] = votoPrevio?.observacion || p.observacion_comision || '';
           }
           return {
             ...p,
@@ -686,7 +704,8 @@ window.ModuloDocente = {
             estudianteCedula: estInfo.cedula || '',
             codigoSeccion: estInfo.codigoSeccion || '',
             periodo_id: estInfo.periodoId || null,
-            miVoto: null
+            miVoto: votoPrevio?.voto || null,
+            leGusta: Boolean(votoPrevio?.le_gusta)
           };
         });
 
@@ -699,6 +718,42 @@ window.ModuloDocente = {
         }
       } finally {
         this.cargandoPropuestasComision = false;
+      }
+    },
+
+    async alternarLikeComision(propuesta) {
+      this.errorDocente = '';
+      this.mensajeDocenteOk = '';
+
+      if (!propuesta?.id || propuesta.miVoto !== 'aprobar') {
+        this.errorDocente = 'Solo puedes dar "Me gusta" a una propuesta después de aprobarla.';
+        return;
+      }
+
+      this.alternandoLikeId = propuesta.id;
+      try {
+        const { data, error } = await window.sbClient.rpc('alternar_like_propuesta', {
+          p_propuesta_id: Number(propuesta.id),
+          p_etapa: 'segundo_filtro'
+        });
+
+        if (error) {
+          console.error('Error alternando Me gusta en comisión:', error);
+          this.errorDocente = `No se pudo actualizar el "Me gusta": ${error.message}`;
+          return;
+        }
+
+        const estadoActual = Boolean(data?.le_gusta);
+        propuesta.leGusta = estadoActual;
+        this.mensajeDocenteOk = estadoActual
+          ? `Marcaste "Me gusta" a la propuesta "${propuesta.titulo}".`
+          : `Quitaste tu "Me gusta" de la propuesta "${propuesta.titulo}".`;
+
+        if (this.mostrarHistorialDocente) {
+          await this.cargarHistorialTodosEstudiantesDocente();
+        }
+      } finally {
+        this.alternandoLikeId = null;
       }
     },
 
@@ -737,6 +792,7 @@ window.ModuloDocente = {
               jurado_id: this.usuarioAuth.id,
               voto: votoEmitido,
               observacion: obs || null,
+              le_gusta: votoEmitido === 'aprobar' ? Boolean(propuesta.leGusta) : false,
               actualizado_en: new Date().toISOString()
             }],
             { onConflict: 'propuesta_id,jurado_id' }
@@ -787,6 +843,10 @@ window.ModuloDocente = {
         } else {
           this.mensajeDocenteOk =
             `Tu voto (${textoMiVoto}) fue registrado de forma confidencial (${totalVotos} de ${total} votos emitidos). La propuesta se resolverá por mayoría (${mayoria} de ${total}) una vez que voten todos los miembros de la comisión.`;
+        }
+
+        if (votoEmitido !== 'aprobar') {
+          this.observacionesComision[propuesta.id] = '';
         }
 
         await this.cargarPropuestasComision();

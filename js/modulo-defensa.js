@@ -7,6 +7,7 @@ window.ModuloDefensa = {
       cargandoDefensa: false,
       guardandoSesionDefensa: false,
       votandoDefensaId: null,
+      alternandoLikeDefensaId: null,
       errorDefensa: '',
       mensajeDefensaOk: '',
       sesionDefensaActiva: null,
@@ -16,8 +17,11 @@ window.ModuloDefensa = {
       propuestasDefensaPendientes: [],
       estudianteDefensaSeleccionadoId: null,
       votosDefensaPorPropuesta: {},
+      leGustaDefensaPorPropuesta: {},
       observacionesDefensaJurado: {},
       confirmacionVotoDefensa: null,
+      votosDefensaHistorialPorPropuesta: {},
+      votosDefensaAbiertosPropuesta: {},
       canalRealtimeDefensa: null,
       timerRefrescoDefensa: null,
       listenerTeclaEscDefensa: null
@@ -75,6 +79,26 @@ window.ModuloDefensa = {
 
       return encontrada;
     },
+    miVotoDefensaPropuestaActiva() {
+      const prop = this.propuestaActivaDefensaObj;
+      const uid = this.usuarioAuth?.id;
+      if (!prop || !uid) return null;
+      const lista = this.votosDefensaPorPropuesta[prop.id] || [];
+      const encontrado = lista.find(v => v.jurado_id === uid);
+      return encontrado ? String(encontrado.voto || '').trim().toLowerCase() : null;
+    },
+    miLikeDefensaPropuestaActiva() {
+      const prop = this.propuestaActivaDefensaObj;
+      if (!prop) return false;
+      if (this.leGustaDefensaPorPropuesta[prop.id] !== undefined) {
+        return Boolean(this.leGustaDefensaPorPropuesta[prop.id]);
+      }
+      const uid = this.usuarioAuth?.id;
+      if (!uid) return false;
+      const lista = this.votosDefensaPorPropuesta[prop.id] || [];
+      const encontrado = lista.find(v => v.jurado_id === uid);
+      return Boolean(encontrado?.le_gusta);
+    },
     estudiantesDefensaAgrupados() {
       const mapa = new Map();
 
@@ -124,6 +148,7 @@ window.ModuloDefensa = {
       this.cargandoDefensa = false;
       this.guardandoSesionDefensa = false;
       this.votandoDefensaId = null;
+      this.alternandoLikeDefensaId = null;
       this.errorDefensa = '';
       this.mensajeDefensaOk = '';
       this.sesionDefensaActiva = null;
@@ -133,8 +158,82 @@ window.ModuloDefensa = {
       this.propuestasDefensaPendientes = [];
       this.estudianteDefensaSeleccionadoId = null;
       this.votosDefensaPorPropuesta = {};
+      this.leGustaDefensaPorPropuesta = {};
       this.observacionesDefensaJurado = {};
       this.confirmacionVotoDefensa = null;
+      this.votosDefensaHistorialPorPropuesta = {};
+      this.votosDefensaAbiertosPropuesta = {};
+    },
+
+    propuestaLlegoADefensaPresencial(propuesta) {
+      if (!propuesta) return false;
+      if (String(propuesta.etapa_actual || '').trim() === 'defensa_presencial') {
+        return true;
+      }
+      const votos = this.votosDefensaHistorialPorPropuesta[propuesta.id] || [];
+      return votos.length > 0;
+    },
+
+    alternarVotosDefensaPropuesta(propuestaId) {
+      if (!this.esDocenteDeSeccion) return;
+      this.votosDefensaAbiertosPropuesta[propuestaId] =
+        !this.votosDefensaAbiertosPropuesta[propuestaId];
+    },
+
+    async cargarVotosDefensaParaDocenteSeccion(propuestasIds = []) {
+      if (!this.esDocenteDeSeccion || !propuestasIds.length) {
+        this.votosDefensaHistorialPorPropuesta = {};
+        return;
+      }
+
+      const idsLimpios = propuestasIds
+        .map(id => Number(id))
+        .filter(id => Number.isInteger(id) && id > 0);
+
+      if (!idsLimpios.length) {
+        this.votosDefensaHistorialPorPropuesta = {};
+        return;
+      }
+
+      const { data: votosRows, error: errVotos } = await window.sbClient
+        .from('votos_defensa_presencial')
+        .select('id, propuesta_id, jurado_id, voto, observacion, le_gusta, actualizado_en')
+        .in('propuesta_id', idsLimpios)
+        .order('id', { ascending: true });
+
+      if (errVotos) {
+        console.warn('No se pudieron cargar votos de defensa presencial para el docente:', errVotos);
+        return;
+      }
+
+      let mapaJurados = {};
+      if ((votosRows || []).length > 0) {
+        const { data: juradosRows, error: errJurados } = await window.sbClient.rpc(
+          'obtener_nombres_jurados_mis_secciones',
+          { p_propuestas_ids: idsLimpios }
+        );
+
+        if (errJurados) {
+          console.warn('No se pudieron obtener nombres de jurados de defensa:', errJurados);
+        } else {
+          (juradosRows || []).forEach(d => {
+            mapaJurados[d.jurado_id] = `${d.nombre || ''} ${d.apellido || ''}`.trim() || 'Miembro de comisión';
+          });
+        }
+      }
+
+      const agrupados = {};
+      (votosRows || []).forEach(v => {
+        if (!agrupados[v.propuesta_id]) agrupados[v.propuesta_id] = [];
+        agrupados[v.propuesta_id].push({
+          ...v,
+          voto: String(v.voto || '').trim().toLowerCase(),
+          le_gusta: Boolean(v.le_gusta),
+          juradoNombre: mapaJurados[v.jurado_id] || 'Miembro de comisión'
+        });
+      });
+
+      this.votosDefensaHistorialPorPropuesta = agrupados;
     },
 
     abrirPantallaCompletaDefensa() {
@@ -382,6 +481,7 @@ window.ModuloDefensa = {
           this.pantallaCompletaDefensa = false;
           this.estudianteDefensaSeleccionadoId = null;
           this.votosDefensaPorPropuesta = {};
+          this.leGustaDefensaPorPropuesta = {};
           return;
         }
 
@@ -442,18 +542,29 @@ window.ModuloDefensa = {
         const idsPropuestas = listaDefensa.map(p => p.id);
         const { data: votosRows } = await window.sbClient
           .from('votos_defensa_presencial')
-          .select('id, propuesta_id, jurado_id, voto, observacion')
+          .select('id, propuesta_id, jurado_id, voto, observacion, le_gusta')
           .in('propuesta_id', idsPropuestas);
 
         const votosAgrupados = {};
+        const nuevoMapaLikes = {};
+        const uidActual = this.usuarioAuth?.id || null;
+
         (votosRows || []).forEach(v => {
           if (!votosAgrupados[v.propuesta_id]) votosAgrupados[v.propuesta_id] = [];
+          const votoLimpio = String(v.voto || '').trim().toLowerCase();
+          const likeBool = Boolean(v.le_gusta);
           votosAgrupados[v.propuesta_id].push({
             ...v,
-            voto: String(v.voto || '').trim().toLowerCase()
+            voto: votoLimpio,
+            le_gusta: likeBool
           });
+          if (uidActual && v.jurado_id === uidActual) {
+            nuevoMapaLikes[v.propuesta_id] = likeBool;
+          }
         });
+
         this.votosDefensaPorPropuesta = votosAgrupados;
+        this.leGustaDefensaPorPropuesta = nuevoMapaLikes;
 
         this.propuestasDefensaPendientes = listaDefensa.map(p => {
           const est = mapaEstudiantes[p.estudiante_id] || {};
@@ -617,11 +728,49 @@ window.ModuloDefensa = {
 
         this.observacionesDefensaJurado[propuesta.id] = '';
         await this.cargarEstadoDefensaPresencial(true);
-        if (this.mostrarHistorialDocente) {
+        if (this.mostrarHistorialDocente && typeof this.cargarHistorialTodosEstudiantesDocente === 'function') {
           await this.cargarHistorialTodosEstudiantesDocente();
         }
       } finally {
         this.votandoDefensaId = null;
+      }
+    },
+
+    async alternarLikeDefensa(propuestaId, votoActual) {
+      this.errorDefensa = '';
+      this.mensajeDefensaOk = '';
+
+      if (!propuestaId || votoActual !== 'aprobar') {
+        this.errorDefensa = 'Solo puedes dar "Me gusta" después de emitir un voto de Aprobar en defensa presencial.';
+        return;
+      }
+
+      this.alternandoLikeDefensaId = propuestaId;
+      try {
+        const { data, error } = await window.sbClient.rpc('alternar_like_propuesta', {
+          p_propuesta_id: Number(propuestaId),
+          p_etapa: 'defensa_presencial'
+        });
+
+        if (error) {
+          console.error('Error alternando Me gusta en defensa presencial:', error);
+          this.errorDefensa = `No se pudo actualizar el "Me gusta": ${error.message}`;
+          return;
+        }
+
+        const nuevoEstado = Boolean(data?.le_gusta);
+        this.leGustaDefensaPorPropuesta[propuestaId] = nuevoEstado;
+        this.mensajeDefensaOk = nuevoEstado
+          ? 'Marcaste "Me gusta" en defensa presencial.'
+          : 'Quitaste tu "Me gusta" en defensa presencial.';
+
+        await this.cargarEstadoDefensaPresencial(true);
+        if (this.mostrarHistorialDocente && typeof this.cargarVotosDefensaParaDocenteSeccion === 'function') {
+          const idsHist = this.estudiantesHistorialDocente.flatMap(e => (e.propuestas || []).map(p => p.id));
+          await this.cargarVotosDefensaParaDocenteSeccion(idsHist);
+        }
+      } finally {
+        this.alternandoLikeDefensaId = null;
       }
     }
   }

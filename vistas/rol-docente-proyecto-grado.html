@@ -316,7 +316,7 @@
     </div>
   </div>
 
-  <!-- SECCIÓN A: HISTORIAL DE PROPUESTAS POR ALUMNO (CON VOTACIONES DE COMISIÓN) -->
+  <!-- SECCIÓN A: HISTORIAL DE PROPUESTAS POR ALUMNO (CON VOTACIONES DE COMISIÓN Y DEFENSA PRESENCIAL) -->
   <div
     v-if="mostrarHistorialDocente"
     style="margin-bottom: 1.5rem; padding: 1rem; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px;"
@@ -401,7 +401,7 @@
             </p>
 
             <!-- Botón exclusivo para ver votaciones de los miembros de la comisión -->
-            <div style="margin-top: 0.75rem; padding-top: 0.65rem; border-top: 1px dashed #cbd5e1;">
+            <div style="margin-top: 0.75rem; padding-top: 0.65rem; border-top: 1px dashed #cbd5e1; display: flex; gap: 0.5rem; flex-wrap: wrap;">
               <button
                 type="button"
                 class="btn btn-secondary"
@@ -413,54 +413,135 @@
                   : 'Ver votaciones de los miembros de la comisión' }}
               </button>
 
-              <div
-                v-if="votacionesAbiertasPropuesta[prop.id]"
-                style="margin-top: 0.65rem; padding: 0.75rem; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px;"
+              <!-- Botón exclusivo para el docente de proyecto de grado en propuestas que llegaron a defensa presencial -->
+              <button
+                v-if="esDocenteDeSeccion && propuestaLlegoADefensaPresencial(prop)"
+                type="button"
+                class="btn btn-primary"
+                style="font-size: 0.85rem; padding: 0.38rem 0.75rem;"
+                @click="alternarVotosDefensaPropuesta(prop.id)"
               >
-                <p style="margin: 0 0 0.5rem 0; font-weight: 600; font-size: 0.88rem; color: #0f3d6e;">
-                  Registro confidencial de votos de la comisión ({{ (prop.votosComision || []).length }}):
-                </p>
+                {{ votosDefensaAbiertosPropuesta[prop.id]
+                  ? 'Ocultar votos de la defensa presencial'
+                  : 'Votos de la defensa presencial' }}
+              </button>
+            </div>
 
-                <p
-                  v-if="!prop.votosComision || prop.votosComision.length === 0"
-                  class="subtitle"
-                  style="margin: 0; font-size: 0.85rem;"
+            <div
+              v-if="votacionesAbiertasPropuesta[prop.id]"
+              style="margin-top: 0.65rem; padding: 0.75rem; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px;"
+            >
+              <p style="margin: 0 0 0.5rem 0; font-weight: 600; font-size: 0.88rem; color: #0f3d6e;">
+                Registro confidencial de votos de la comisión ({{ (prop.votosComision || []).length }}):
+              </p>
+
+              <p
+                v-if="!prop.votosComision || prop.votosComision.length === 0"
+                class="subtitle"
+                style="margin: 0; font-size: 0.85rem;"
+              >
+                Aún no hay votos registrados por los miembros de la comisión para esta propuesta.
+              </p>
+
+              <ul v-else style="list-style: none; padding: 0; margin: 0; display: grid; gap: 0.45rem;">
+                <li
+                  v-for="v in prop.votosComision"
+                  :key="v.id"
+                  style="padding: 0.55rem 0.7rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 5px; font-size: 0.86rem;"
                 >
-                  Aún no hay votos registrados por los miembros de la comisión para esta propuesta.
-                </p>
-
-                <ul v-else style="list-style: none; padding: 0; margin: 0; display: grid; gap: 0.45rem;">
-                  <li
-                    v-for="v in prop.votosComision"
-                    :key="v.id"
-                    style="padding: 0.55rem 0.7rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 5px; font-size: 0.86rem;"
-                  >
-                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                    <div>
                       <strong>{{ v.juradoNombre }}</strong>
                       <span
-                        class="badge"
-                        :class="v.voto === 'aprobar'
-                          ? 'badge-aprobado'
-                          : (v.voto === 'aprobar_con_modificacion' || v.voto === 'aprobado_con_modificacion'
-                            ? 'badge-pendiente'
-                            : 'badge-rechazado')"
+                        v-if="v.le_gusta"
+                        class="badge badge-aprobado"
+                        style="margin-left: 0.4rem;"
                       >
-                        {{ v.voto === 'aprobar'
-                          ? 'Aprobó'
-                          : (v.voto === 'aprobar_con_modificacion' || v.voto === 'aprobado_con_modificacion'
-                            ? 'Aprobó con modificación'
-                            : 'Rechazó') }}
+                        👍 Me gusta
                       </span>
                     </div>
-                    <p
-                      v-if="v.observacion"
-                      style="margin: 0.35rem 0 0 0; color: #475569; font-size: 0.83rem;"
+                    <span
+                      class="badge"
+                      :class="v.voto === 'aprobar'
+                        ? 'badge-aprobado'
+                        : (v.voto === 'aprobar_con_modificacion'
+                          ? 'badge-pendiente'
+                          : 'badge-rechazado')"
                     >
-                      <strong>Observación:</strong> {{ v.observacion }}
-                    </p>
-                  </li>
-                </ul>
-              </div>
+                      {{ v.voto === 'aprobar'
+                        ? 'Aprobó'
+                        : (v.voto === 'aprobar_con_modificacion'
+                          ? 'Aprobó con modificación'
+                          : 'Rechazó') }}
+                    </span>
+                  </div>
+                  <p
+                    v-if="v.observacion"
+                    style="margin: 0.35rem 0 0 0; color: #475569; font-size: 0.83rem;"
+                  >
+                    <strong>Observación:</strong> {{ v.observacion }}
+                  </p>
+                </li>
+              </ul>
+            </div>
+
+            <!-- Registro exclusivo para el docente de proyecto de grado: votos y "Me gusta" en defensa presencial -->
+            <div
+              v-if="esDocenteDeSeccion && propuestaLlegoADefensaPresencial(prop) && votosDefensaAbiertosPropuesta[prop.id]"
+              style="margin-top: 0.65rem; padding: 0.75rem; background: #f0f9ff; border: 1px solid #0284c7; border-radius: 6px;"
+            >
+              <p style="margin: 0 0 0.5rem 0; font-weight: 600; font-size: 0.88rem; color: #0c4a6e;">
+                Votos y "Me gusta" de la defensa presencial ({{ (votosDefensaHistorialPorPropuesta[prop.id] || []).length }}):
+              </p>
+
+              <p
+                v-if="!votosDefensaHistorialPorPropuesta[prop.id] || votosDefensaHistorialPorPropuesta[prop.id].length === 0"
+                class="subtitle"
+                style="margin: 0; font-size: 0.85rem; color: #0369a1;"
+              >
+                Esta propuesta llegó a defensa presencial, pero aún no hay votos registrados en esa etapa.
+              </p>
+
+              <ul v-else style="list-style: none; padding: 0; margin: 0; display: grid; gap: 0.45rem;">
+                <li
+                  v-for="vd in votosDefensaHistorialPorPropuesta[prop.id]"
+                  :key="vd.id"
+                  style="padding: 0.55rem 0.7rem; background: #ffffff; border: 1px solid #bae6fd; border-radius: 5px; font-size: 0.86rem;"
+                >
+                  <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                    <div>
+                      <strong>{{ vd.juradoNombre }}</strong>
+                      <span
+                        v-if="vd.le_gusta"
+                        class="badge badge-aprobado"
+                        style="margin-left: 0.4rem;"
+                      >
+                        👍 Me gusta
+                      </span>
+                    </div>
+                    <span
+                      class="badge"
+                      :class="vd.voto === 'aprobar'
+                        ? 'badge-aprobado'
+                        : (vd.voto === 'aprobar_con_modificacion'
+                          ? 'badge-pendiente'
+                          : 'badge-rechazado')"
+                    >
+                      {{ vd.voto === 'aprobar'
+                        ? 'Aprobó'
+                        : (vd.voto === 'aprobar_con_modificacion'
+                          ? 'Aprobó con modificación'
+                          : 'Rechazó') }}
+                    </span>
+                  </div>
+                  <p
+                    v-if="vd.observacion"
+                    style="margin: 0.35rem 0 0 0; color: #334155; font-size: 0.83rem;"
+                  >
+                    <strong>Observación:</strong> {{ vd.observacion }}
+                  </p>
+                </li>
+              </ul>
             </div>
           </div>
         </div>

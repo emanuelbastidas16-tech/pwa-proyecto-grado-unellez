@@ -129,6 +129,26 @@
           {{ votandoDefensaId === propuestaActivaDefensaObj.id ? 'Registrando voto...' : 'Rechazar' }}
         </button>
       </div>
+
+      <!-- Opción de "Me gusta" disponible solo después de emitir voto de Aprobar en defensa presencial -->
+      <div
+        v-if="miVotoDefensaPropuestaActiva === 'aprobar'"
+        style="margin-top: 10px; padding-top: 8px; border-top: 1px dashed #cbd5e1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;"
+      >
+        <span class="role-tag badge-aprobado" style="margin-top: 0;">✓ Aprobaste en defensa</span>
+        <button
+          type="button"
+          class="btn"
+          :class="miLikeDefensaPropuestaActiva ? 'btn-primary' : 'btn-secondary'"
+          style="width: auto; padding: 6px 12px; font-size: 0.85rem;"
+          :disabled="alternandoLikeDefensaId === propuestaActivaDefensaObj.id"
+          @click.stop.prevent="alternarLikeDefensa(propuestaActivaDefensaObj.id, miVotoDefensaPropuestaActiva)"
+        >
+          {{ alternandoLikeDefensaId === propuestaActivaDefensaObj.id
+            ? 'Guardando...'
+            : (miLikeDefensaPropuestaActiva ? '👍 Me gusta marcado (Quitar)' : '👍 Me gusta') }}
+        </button>
+      </div>
     </div>
   </div>
 
@@ -237,9 +257,29 @@
               type="button"
               class="btn btn-danger"
               :disabled="evaluandoComisionId === propCom.id"
-              @click="evaluarPropuestaComision(propCom, 'rechazado')"
+              @click="evaluarPropuestaComision(propCom, 'rechazar')"
             >
               {{ evaluandoComisionId === propCom.id ? 'Guardando...' : 'Rechazar' }}
+            </button>
+          </div>
+
+          <!-- Opción de "Me gusta" disponible solo después de emitir voto de Aprobar en comisión -->
+          <div
+            v-if="propCom.miVoto === 'aprobar'"
+            style="margin-top: 10px; padding-top: 8px; border-top: 1px dashed #cbd5e1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;"
+          >
+            <span class="role-tag badge-aprobado" style="margin-top: 0;">✓ Aprobada por ti</span>
+            <button
+              type="button"
+              class="btn"
+              :class="propCom.leGusta ? 'btn-primary' : 'btn-secondary'"
+              style="width: auto; padding: 6px 12px; font-size: 0.85rem;"
+              :disabled="alternandoLikeId === propCom.id"
+              @click="alternarLikeComision(propCom)"
+            >
+              {{ alternandoLikeId === propCom.id
+                ? 'Guardando...'
+                : (propCom.leGusta ? '👍 Me gusta marcado (Quitar)' : '👍 Me gusta') }}
             </button>
           </div>
         </div>
