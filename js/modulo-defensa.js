@@ -79,6 +79,49 @@ window.ModuloDefensa = {
 
       return encontrada;
     },
+    dictamenProyeccionDefensaObj() {
+      const prop = this.propuestaActivaDefensaObj;
+      if (!prop) return null;
+
+      const estatus = String(prop.estatus || '').trim().toLowerCase();
+      if (estatus === 'aprobado') {
+        return {
+          estatus,
+          titulo: 'PROPUESTA APROBADA',
+          subtitulo: 'Votación de la comisión completada en defensa presencial.',
+          bgColor: '#065f46',
+          borderColor: '#10b981',
+          textColor: '#ecfdf5',
+          badgeBg: '#dcfce7',
+          badgeText: '#166534'
+        };
+      }
+      if (estatus === 'aprobado_con_modificacion') {
+        return {
+          estatus,
+          titulo: 'PROPUESTA APROBADA CON MODIFICACIÓN',
+          subtitulo: 'Votación de la comisión completada. El estudiante debe incorporar las modificaciones indicadas.',
+          bgColor: '#78350f',
+          borderColor: '#f59e0b',
+          textColor: '#fef3c7',
+          badgeBg: '#fef3c7',
+          badgeText: '#92400e'
+        };
+      }
+      if (estatus === 'rechazado') {
+        return {
+          estatus,
+          titulo: 'PROPUESTA RECHAZADA',
+          subtitulo: 'Votación de la comisión completada en defensa presencial.',
+          bgColor: '#7f1d1d',
+          borderColor: '#ef4444',
+          textColor: '#fee2e2',
+          badgeBg: '#fee2e2',
+          badgeText: '#991b1b'
+        };
+      }
+      return null;
+    },
     miVotoDefensaPropuestaActiva() {
       const prop = this.propuestaActivaDefensaObj;
       const uid = this.usuarioAuth?.id;
@@ -375,6 +418,9 @@ window.ModuloDefensa = {
       this.pantallaCompletaDefensa = !estabaActiva;
 
       await this.persistirSesionDefensa();
+      if (estabaActiva) {
+        await this.cargarEstadoDefensaPresencial(true);
+      }
     },
 
     async persistirSesionDefensa() {
@@ -477,7 +523,26 @@ window.ModuloDefensa = {
           return;
         }
 
-        const listaDefensa = propuestasRows || [];
+        const listaDefensa = [...(propuestasRows || [])];
+
+        // Si hay una propuesta proyectada en sesion.propuesta_activa_id que acaba de ser resuelta
+        // (estatus distinto de 'pendiente'), se mantiene cargada hasta que el docente decida retirarla.
+        if (
+          sesion &&
+          sesion.propuesta_activa_id &&
+          !listaDefensa.some(p => Number(p.id) === Number(sesion.propuesta_activa_id))
+        ) {
+          const { data: propProyectadaRow } = await window.sbClient
+            .from('propuestas')
+            .select('*')
+            .eq('id', Number(sesion.propuesta_activa_id))
+            .maybeSingle();
+
+          if (propProyectadaRow) {
+            listaDefensa.push(propProyectadaRow);
+          }
+        }
+
         if (!listaDefensa.length) {
           this.propuestasDefensaPendientes = [];
           this.propuestaActivaDefensaId = null;

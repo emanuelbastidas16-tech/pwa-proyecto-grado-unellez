@@ -30,11 +30,34 @@
       </div>
     </div>
 
-    <!-- Título centrado de la propuesta -->
+    <!-- Título centrado de la propuesta + Cartel de resultado cuando todos los jurados hayan votado -->
     <div style="max-width: 1120px; width: 100%; margin: auto; text-align: center; padding: 2rem 1rem;">
       <h1 style="margin: 0; font-size: clamp(2rem, 4vw, 3.35rem); line-height: 1.25; color: #ffffff; font-weight: 800;">
         {{ propuestaActivaDefensaObj.titulo }}
       </h1>
+
+      <div
+        v-if="dictamenProyeccionDefensaObj"
+        :style="{
+          marginTop: '2rem',
+          padding: '1.35rem 1.75rem',
+          borderRadius: '14px',
+          backgroundColor: dictamenProyeccionDefensaObj.bgColor,
+          border: '2px solid ' + dictamenProyeccionDefensaObj.borderColor,
+          color: dictamenProyeccionDefensaObj.textColor,
+          boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.35)'
+        }"
+      >
+        <div style="font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.9; margin-bottom: 0.35rem;">
+          Resultado Oficial de la Defensa Presencial
+        </div>
+        <div style="font-size: clamp(1.5rem, 3vw, 2.45rem); font-weight: 900; letter-spacing: 0.03em;">
+          {{ dictamenProyeccionDefensaObj.titulo }}
+        </div>
+        <div style="font-size: 1.02rem; margin-top: 0.45rem; opacity: 0.95;">
+          {{ dictamenProyeccionDefensaObj.subtitulo }}
+        </div>
+      </div>
     </div>
 
     <!-- Pie inferior: cuadros a la izquierda, estudiante expositor arriba de la línea a la derecha y botón abajo a la derecha -->
@@ -208,6 +231,20 @@
           <span v-if="propuestaActivaDefensaObj.codigoSeccion"> · Sección: {{ propuestaActivaDefensaObj.codigoSeccion }}</span>
           · <strong>Ronda {{ propuestaActivaDefensaObj.ronda }}</strong>
         </p>
+
+        <div
+          v-if="dictamenProyeccionDefensaObj"
+          :style="{
+            marginTop: '0.75rem',
+            padding: '0.7rem 0.9rem',
+            borderRadius: '6px',
+            backgroundColor: dictamenProyeccionDefensaObj.badgeBg,
+            color: dictamenProyeccionDefensaObj.badgeText,
+            fontWeight: '700'
+          }"
+        >
+          {{ dictamenProyeccionDefensaObj.titulo }} — {{ dictamenProyeccionDefensaObj.subtitulo }}
+        </div>
 
         <div style="margin-top: 0.75rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
           <button

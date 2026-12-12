@@ -105,7 +105,19 @@
       <div v-if="yaVoteDefensaPropuestaActiva" class="alert-success" style="margin-bottom: 10px;">
         Tu voto en defensa presencial ya fue confirmado y bloqueado para esta propuesta.
       </div>
-
+      <div
+        v-if="dictamenProyeccionDefensaObj"
+        :style="{
+          marginBottom: '10px',
+          padding: '0.65rem 0.85rem',
+          borderRadius: '6px',
+          backgroundColor: dictamenProyeccionDefensaObj.badgeBg,
+          color: dictamenProyeccionDefensaObj.badgeText,
+          fontWeight: '700'
+        }"
+      >
+        {{ dictamenProyeccionDefensaObj.titulo }} — {{ dictamenProyeccionDefensaObj.subtitulo }}
+      </div>
       <div class="action-row">
         <button
           type="button"
