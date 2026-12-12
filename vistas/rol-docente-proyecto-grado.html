@@ -14,10 +14,41 @@
         </span>
       </div>
 
-      <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
-        <span style="background: #065f46; color: #ecfdf5; font-weight: 700; font-size: 1rem; padding: 0.45rem 1rem; border-radius: 8px; border: 1px solid #10b981;">
-          Votos registrados: {{ votosPropuestaActivaCount }} / {{ juradosHabilitadosCount }}
-        </span>
+      <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; position: relative;">
+        <button
+          type="button"
+          :disabled="!votacionDefensaCompleta"
+          @click="alternarDetalleVotosProyeccion()"
+          :title="votacionDefensaCompleta ? 'Haz clic para mostrar u ocultar los votos emitidos (anónimos)' : 'Disponible cuando todos los jurados hayan votado'"
+          :style="{
+            background: '#065f46',
+            color: '#ecfdf5',
+            fontWeight: '700',
+            fontSize: '1rem',
+            padding: '0.45rem 1rem',
+            borderRadius: '8px',
+            border: votacionDefensaCompleta ? '2px solid #34d399' : '1px solid #10b981',
+            cursor: votacionDefensaCompleta ? 'pointer' : 'default',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.45rem'
+          }"
+        >
+          <span>Votos registrados: {{ votosPropuestaActivaCount }} / {{ juradosHabilitadosCount }}</span>
+          <span v-if="votacionDefensaCompleta" style="font-size: 0.85rem; opacity: 0.9;">
+            {{ mostrarDetalleVotosProyeccion ? '▲' : '▼' }}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-danger"
+          style="font-size: 0.95rem; padding: 0.55rem 1rem;"
+          :disabled="guardandoSesionDefensa"
+          @click="seleccionarPropuestaActivaDefensa(propuestaActivaDefensaObj.id)"
+        >
+          {{ guardandoSesionDefensa ? 'Procesando...' : 'Retirar propuesta de proyección' }}
+        </button>
 
         <button
           type="button"
@@ -27,6 +58,40 @@
         >
           Minimizar vista (Esc)
         </button>
+
+        <!-- Desglose anónimo de votos al hacer clic en "Votos registrados" una vez completada la votación -->
+        <div
+          v-if="votacionDefensaCompleta && mostrarDetalleVotosProyeccion"
+          style="position: absolute; top: calc(100% + 0.6rem); right: 0; z-index: 20; background: #1e293b; border: 1px solid #34d399; border-radius: 12px; padding: 0.9rem 1.15rem; min-width: 280px; max-width: 440px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.45); text-align: left;"
+        >
+          <div style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: #94a3b8; margin-bottom: 0.55rem; font-weight: 700;">
+            Votos de la comisión (anónimos)
+          </div>
+
+          <div style="display: flex; flex-wrap: wrap; gap: 0.45rem;">
+            <span
+              v-for="item in votosAnonimosProyeccionDefensa"
+              :key="item.key"
+              :style="{
+                padding: '0.35rem 0.75rem',
+                borderRadius: '999px',
+                fontSize: '0.92rem',
+                fontWeight: '700',
+                backgroundColor: item.voto === 'aprobar'
+                  ? '#065f46'
+                  : (item.voto === 'aprobar_con_modificacion' ? '#78350f' : '#7f1d1d'),
+                color: item.voto === 'aprobar'
+                  ? '#ecfdf5'
+                  : (item.voto === 'aprobar_con_modificacion' ? '#fef3c7' : '#fee2e2'),
+                border: item.voto === 'aprobar'
+                  ? '1px solid #10b981'
+                  : (item.voto === 'aprobar_con_modificacion' ? '1px solid #f59e0b' : '1px solid #ef4444')
+              }"
+            >
+              {{ item.etiqueta }}
+            </span>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -60,7 +125,7 @@
       </div>
     </div>
 
-    <!-- Pie inferior: cuadros a la izquierda, estudiante expositor arriba de la línea a la derecha y botón abajo a la derecha -->
+    <!-- Pie inferior: estudiante expositor a la derecha y etiquetas inferiores izquierdas en orden -->
     <div style="width: 100%;">
       <div style="display: flex; justify-content: flex-end; margin-bottom: 1rem;">
         <div style="background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 0.95rem 1.5rem; text-align: right; min-width: 260px;">
@@ -78,31 +143,21 @@
         </div>
       </div>
 
-      <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; border-top: 1px solid #334155; padding-top: 1rem;">
+      <div style="display: flex; justify-content: flex-start; align-items: center; gap: 1rem; flex-wrap: wrap; border-top: 1px solid #334155; padding-top: 1rem;">
         <div style="display: inline-flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
-          <span style="background: #1e293b; color: #38bdf8; border: 1px solid #0284c7; font-size: 1rem; font-weight: 700; padding: 0.4rem 0.95rem; border-radius: 8px;">
-            Propuesta {{ propuestaActivaDefensaObj.numero_propuesta }}
-          </span>
-          <span style="background: #1e293b; color: #e2e8f0; border: 1px solid #475569; font-size: 0.95rem; font-weight: 600; padding: 0.4rem 0.9rem; border-radius: 8px;">
-            Ronda {{ propuestaActivaDefensaObj.ronda }}
-          </span>
           <span
             v-if="propuestaActivaDefensaObj.propuesta_padre_id"
             style="background: #78350f; color: #fef3c7; border: 1px solid #f59e0b; font-size: 0.92rem; font-weight: 600; padding: 0.4rem 0.9rem; border-radius: 8px;"
           >
             Propuesta Modificada
           </span>
+          <span style="background: #1e293b; color: #38bdf8; border: 1px solid #0284c7; font-size: 1rem; font-weight: 700; padding: 0.4rem 0.95rem; border-radius: 8px;">
+            Propuesta {{ propuestaActivaDefensaObj.numero_propuesta }}
+          </span>
+          <span style="background: #1e293b; color: #e2e8f0; border: 1px solid #475569; font-size: 0.95rem; font-weight: 600; padding: 0.4rem 0.9rem; border-radius: 8px;">
+            Ronda {{ propuestaActivaDefensaObj.ronda }}
+          </span>
         </div>
-
-        <button
-          type="button"
-          class="btn btn-danger"
-          style="font-size: 1rem; padding: 0.65rem 1.25rem;"
-          :disabled="guardandoSesionDefensa"
-          @click="seleccionarPropuestaActivaDefensa(propuestaActivaDefensaObj.id)"
-        >
-          {{ guardandoSesionDefensa ? 'Procesando...' : 'Retirar propuesta de proyección' }}
-        </button>
       </div>
     </div>
   </div>

@@ -20,6 +20,7 @@ window.ModuloDefensa = {
       leGustaDefensaPorPropuesta: {},
       observacionesDefensaJurado: {},
       confirmacionVotoDefensa: null,
+      mostrarDetalleVotosProyeccion: false,
       votosDefensaHistorialPorPropuesta: {},
       votosDefensaAbiertosPropuesta: {},
       canalRealtimeDefensa: null,
@@ -182,6 +183,45 @@ window.ModuloDefensa = {
       if (!this.juradosHabilitadosIds.length) return votos.length;
       const setHab = new Set(this.juradosHabilitadosIds);
       return votos.filter(v => setHab.has(v.jurado_id)).length;
+    },
+    votacionDefensaCompleta() {
+      if (!this.propuestaActivaDefensaObj) return false;
+      if (this.dictamenProyeccionDefensaObj) return true;
+      return (
+        this.juradosHabilitadosCount > 0 &&
+        this.votosPropuestaActivaCount >= this.juradosHabilitadosCount
+      );
+    },
+    votosAnonimosProyeccionDefensa() {
+      if (!this.votacionDefensaCompleta || !this.propuestaActivaDefensaId) {
+        return [];
+      }
+
+      const votos = this.votosDefensaPorPropuesta[this.propuestaActivaDefensaId] || [];
+      const setHab = new Set(this.juradosHabilitadosIds);
+      const filtrados = setHab.size > 0
+        ? votos.filter(v => setHab.has(v.jurado_id))
+        : votos;
+
+      const prioridad = {
+        aprobar: 1,
+        aprobar_con_modificacion: 2,
+        rechazar: 3
+      };
+
+      const etiquetas = {
+        aprobar: 'Aprobado',
+        aprobar_con_modificacion: 'Aprobado con modificación',
+        rechazar: 'Rechazado'
+      };
+
+      return [...filtrados]
+        .sort((a, b) => (prioridad[a.voto] || 9) - (prioridad[b.voto] || 9))
+        .map((v, idx) => ({
+          key: `voto_anon_${idx}_${v.voto}`,
+          voto: v.voto,
+          etiqueta: etiquetas[v.voto] || v.voto
+        }));
     }
   },
 
@@ -207,6 +247,7 @@ window.ModuloDefensa = {
       this.leGustaDefensaPorPropuesta = {};
       this.observacionesDefensaJurado = {};
       this.confirmacionVotoDefensa = null;
+      this.mostrarDetalleVotosProyeccion = false;
       this.votosDefensaHistorialPorPropuesta = {};
       this.votosDefensaAbiertosPropuesta = {};
     },
@@ -224,6 +265,11 @@ window.ModuloDefensa = {
       if (!this.esDocenteDeSeccion) return;
       this.votosDefensaAbiertosPropuesta[propuestaId] =
         !this.votosDefensaAbiertosPropuesta[propuestaId];
+    },
+
+    alternarDetalleVotosProyeccion() {
+      if (!this.votacionDefensaCompleta) return;
+      this.mostrarDetalleVotosProyeccion = !this.mostrarDetalleVotosProyeccion;
     },
 
     async cargarVotosDefensaParaDocenteSeccion(propuestasIds = []) {
@@ -289,6 +335,7 @@ window.ModuloDefensa = {
     },
 
     cerrarPantallaCompletaDefensa() {
+      this.mostrarDetalleVotosProyeccion = false;
       this.pantallaCompletaDefensa = false;
     },
 
@@ -313,6 +360,7 @@ window.ModuloDefensa = {
     cerrarPanelDefensaPresencial() {
       this.panelDefensaAbierto = false;
       this.pantallaCompletaDefensa = false;
+      this.mostrarDetalleVotosProyeccion = false;
       this.seccionDefensaActivaId = null;
       this.estudianteDefensaSeleccionadoId = null;
       this.errorDefensa = '';
@@ -412,6 +460,7 @@ window.ModuloDefensa = {
       if (!this.esDocenteDeSeccion) return;
       this.errorDefensa = '';
       this.mensajeDefensaOk = '';
+      this.mostrarDetalleVotosProyeccion = false;
 
       const estabaActiva = Number(this.propuestaActivaDefensaId) === Number(propuestaId);
       this.propuestaActivaDefensaId = estabaActiva ? null : Number(propuestaId);
@@ -450,6 +499,7 @@ window.ModuloDefensa = {
           this.propuestaActivaDefensaId = data.propuesta_activa_id || null;
           if (!this.propuestaActivaDefensaId) {
             this.pantallaCompletaDefensa = false;
+            this.mostrarDetalleVotosProyeccion = false;
           }
           this.juradosHabilitadosIds = Array.isArray(data.jurados_habilitados)
             ? data.jurados_habilitados
@@ -525,8 +575,8 @@ window.ModuloDefensa = {
 
         const listaDefensa = [...(propuestasRows || [])];
 
-        // Si hay una propuesta proyectada en sesion.propuesta_activa_id que acaba de ser resuelta
-        // (estatus distinto de 'pendiente'), se mantiene cargada hasta que el docente decida retirarla.
+        // Mantiene cargada la propuesta proyectada aunque ya haya sido resuelta,
+        // hasta que el docente decida retirarla de proyección.
         if (
           sesion &&
           sesion.propuesta_activa_id &&
@@ -547,6 +597,7 @@ window.ModuloDefensa = {
           this.propuestasDefensaPendientes = [];
           this.propuestaActivaDefensaId = null;
           this.pantallaCompletaDefensa = false;
+          this.mostrarDetalleVotosProyeccion = false;
           this.estudianteDefensaSeleccionadoId = null;
           this.votosDefensaPorPropuesta = {};
           this.leGustaDefensaPorPropuesta = {};
@@ -660,11 +711,13 @@ window.ModuloDefensa = {
           this.propuestaActivaDefensaId = existeActiva ? Number(sesion.propuesta_activa_id) : null;
           if (!this.propuestaActivaDefensaId) {
             this.pantallaCompletaDefensa = false;
+            this.mostrarDetalleVotosProyeccion = false;
             this.confirmacionVotoDefensa = null;
           }
         } else {
           this.propuestaActivaDefensaId = null;
           this.pantallaCompletaDefensa = false;
+          this.mostrarDetalleVotosProyeccion = false;
           this.confirmacionVotoDefensa = null;
         }
       } finally {
