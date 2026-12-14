@@ -189,6 +189,14 @@
           </span>
           <button
             type="button"
+            class="btn btn-primary"
+            :disabled="generandoActaDefensa"
+            @click="generarYDescargarActaDefensaPDF()"
+          >
+            {{ generandoActaDefensa ? 'Generando PDF...' : 'Generar Acta PDF' }}
+          </button>
+          <button
+            type="button"
             class="btn btn-secondary"
             @click="cerrarPanelDefensaPresencial()"
           >

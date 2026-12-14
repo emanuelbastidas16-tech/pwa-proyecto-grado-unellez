@@ -23,6 +23,7 @@ window.ModuloDefensa = {
       mostrarDetalleVotosProyeccion: false,
       votosDefensaHistorialPorPropuesta: {},
       votosDefensaAbiertosPropuesta: {},
+      generandoActaDefensa: false,
       canalRealtimeDefensa: null,
       timerRefrescoDefensa: null,
       listenerTeclaEscDefensa: null
@@ -250,6 +251,7 @@ window.ModuloDefensa = {
       this.mostrarDetalleVotosProyeccion = false;
       this.votosDefensaHistorialPorPropuesta = {};
       this.votosDefensaAbiertosPropuesta = {};
+      this.generandoActaDefensa = false;
     },
 
     propuestaLlegoADefensaPresencial(propuesta) {
@@ -270,6 +272,149 @@ window.ModuloDefensa = {
     alternarDetalleVotosProyeccion() {
       if (!this.votacionDefensaCompleta) return;
       this.mostrarDetalleVotosProyeccion = !this.mostrarDetalleVotosProyeccion;
+    },
+
+    async generarYDescargarActaDefensaPDF() {
+      if (!this.esDocenteDeSeccion || !window.sbClient) return;
+      this.errorDefensa = '';
+      this.mensajeDefensaOk = '';
+
+      if (!window.GeneradorActaDefensa) {
+        this.errorDefensa = 'El generador de PDF no está cargado en la aplicación.';
+        return;
+      }
+
+      this.generandoActaDefensa = true;
+      try {
+        const seccionObj =
+          this.seccionDefensaActualObj ||
+          this.seccionesDocente?.[0] ||
+          null;
+
+        const idsSecciones = seccionObj
+          ? [Number(seccionObj.id)]
+          : this.idsSeccionesDocenteDefensa;
+
+        let nombrePeriodo = '';
+        const periodoId = seccionObj?.periodo_id || this.periodoActivoId || null;
+        if (periodoId) {
+          const { data: perRow } = await window.sbClient
+            .from('periodos_academicos')
+            .select('*')
+            .eq('id', periodoId)
+            .maybeSingle();
+
+          if (perRow) {
+            nombrePeriodo =
+              perRow.codigo ||
+              perRow.nombre_periodo ||
+              perRow.nombre ||
+              perRow.periodo ||
+              String(periodoId);
+          } else {
+            nombrePeriodo = String(periodoId);
+          }
+        }
+
+        let nombreDocente = '';
+        if (this.perfilUsuario?.nombre || this.perfilUsuario?.apellido) {
+          nombreDocente = `${this.perfilUsuario.nombre || ''} ${this.perfilUsuario.apellido || ''}`.trim();
+        } else if (this.usuarioAuth?.id) {
+          const { data: docRow } = await window.sbClient
+            .from('docentes')
+            .select('nombre, apellido')
+            .eq('id', this.usuarioAuth.id)
+            .maybeSingle();
+          nombreDocente = `${docRow?.nombre || ''} ${docRow?.apellido || ''}`.trim();
+        }
+
+        let estudiantesSec = [];
+        if (idsSecciones.length > 0) {
+          const { data: estRows, error: errEst } = await window.sbClient
+            .from('estudiantes')
+            .select('id, nombre, apellido, cedula, seccion_id')
+            .in('seccion_id', idsSecciones)
+            .order('apellido', { ascending: true });
+
+          if (errEst) {
+            this.errorDefensa = `No se pudieron cargar los estudiantes para el acta: ${errEst.message}`;
+            return;
+          }
+          estudiantesSec = estRows || [];
+        }
+
+        const idsEstudiantes = estudiantesSec.map(e => e.id);
+        let propuestasDefensa = [];
+
+        if (idsEstudiantes.length > 0) {
+          const { data: propRows, error: errProp } = await window.sbClient
+            .from('propuestas')
+            .select('id, estudiante_id, titulo, estatus, etapa_actual, observacion_comision, observacion_docente, creado_en')
+            .in('estudiante_id', idsEstudiantes)
+            .eq('etapa_actual', 'defensa_presencial')
+            .order('id', { ascending: true });
+
+          if (errProp) {
+            this.errorDefensa = `No se pudieron cargar las propuestas de defensa: ${errProp.message}`;
+            return;
+          }
+          propuestasDefensa = propRows || [];
+        }
+
+        const propsPorEst = new Map();
+        propuestasDefensa.forEach(p => {
+          if (!propsPorEst.has(p.estudiante_id)) {
+            propsPorEst.set(p.estudiante_id, []);
+          }
+          propsPorEst.get(p.estudiante_id).push(p);
+        });
+
+        const filasGeneradas = estudiantesSec
+          .filter(est => (propsPorEst.get(est.id) || []).length > 0)
+          .map(est => {
+            const props = propsPorEst.get(est.id) || [];
+            const t1 = props[0] ? window.GeneradorActaDefensa.traducirEstatusALetra(props[0].estatus) : '';
+            const t2 = props[1] ? window.GeneradorActaDefensa.traducirEstatusALetra(props[1].estatus) : '';
+            const t3 = props[2] ? window.GeneradorActaDefensa.traducirEstatusALetra(props[2].estatus) : '';
+
+            const obsLista = props
+              .map((p, idx) => {
+                const obs = (p.observacion_comision || '').trim();
+                if (!obs) return '';
+                return props.length > 1 ? `T${idx + 1}: ${obs}` : obs;
+              })
+              .filter(Boolean);
+
+            const apellidoNombre = `${est.apellido || ''} ${est.nombre || ''}`.trim();
+
+            return {
+              estudiante_id: est.id,
+              cedula: est.cedula || '',
+              apellidoNombre,
+              t1,
+              t2,
+              t3,
+              observaciones: obsLista.join(' | ')
+            };
+          });
+
+        window.GeneradorActaDefensa.descargarPDF({
+          subprograma: 'INGENIERÍA EN INFORMÁTICA',
+          periodo: nombrePeriodo,
+          subproyecto: 'PROYECTO DE GRADO',
+          seccion: seccionObj?.codigo_seccion || '',
+          profesor: nombreDocente,
+          fecha: window.GeneradorActaDefensa.obtenerFechaHoyISO(),
+          filas: filasGeneradas
+        });
+
+        this.mensajeDefensaOk = 'Acta de registro de defensa presencial generada y descargada en PDF.';
+      } catch (err) {
+        console.error('Error generando PDF de defensa presencial:', err);
+        this.errorDefensa = err?.message || 'No se pudo generar el PDF de defensa presencial.';
+      } finally {
+        this.generandoActaDefensa = false;
+      }
     },
 
     async cargarVotosDefensaParaDocenteSeccion(propuestasIds = []) {
@@ -575,8 +720,6 @@ window.ModuloDefensa = {
 
         const listaDefensa = [...(propuestasRows || [])];
 
-        // Mantiene cargada la propuesta proyectada aunque ya haya sido resuelta,
-        // hasta que el docente decida retirarla de proyección.
         if (
           sesion &&
           sesion.propuesta_activa_id &&
