@@ -398,7 +398,7 @@ window.ModuloDefensa = {
             };
           });
 
-        window.GeneradorActaDefensa.descargarPDF({
+        await window.GeneradorActaDefensa.descargarPDF({
           subprograma: 'INGENIERÍA EN INFORMÁTICA',
           periodo: nombrePeriodo,
           subproyecto: 'PROYECTO DE GRADO',

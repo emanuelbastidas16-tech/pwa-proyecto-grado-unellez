@@ -1,4 +1,9 @@
 window.GeneradorActaDefensa = {
+  RUTA_LOGO_IZQUIERDO: './assets/logo-unellez.png',
+  RUTA_LOGO_DERECHO: './assets/logo-ciencias-basicas.png',
+  LOGO_IZQUIERDO_DATA_URL: '',
+  LOGO_DERECHO_DATA_URL: '',
+
   traducirEstatusALetra(estatus) {
     const est = String(estatus || '').trim().toLowerCase();
     if (est === 'aprobado') return 'A';
@@ -24,7 +29,43 @@ window.GeneradorActaDefensa = {
     return String(fechaISO);
   },
 
-  descargarPDF(datosActa) {
+  detectarFormatoImagen(dataUrl) {
+    if (!dataUrl || typeof dataUrl !== 'string') return 'PNG';
+    const limpio = dataUrl.toLowerCase();
+    if (limpio.startsWith('data:image/jpeg') || limpio.startsWith('data:image/jpg')) {
+      return 'JPEG';
+    }
+    return 'PNG';
+  },
+
+  async cargarImagenComoDataUrl(ruta) {
+    if (!ruta) return '';
+    try {
+      const resp = await fetch(ruta);
+      if (!resp.ok) return '';
+      const blob = await resp.blob();
+      return await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+        reader.onerror = () => reject(reader.error || new Error('No se pudo leer la imagen.'));
+        reader.readAsDataURL(blob);
+      });
+    } catch (e) {
+      console.warn('No se pudo cargar imagen para el acta PDF:', ruta, e);
+      return '';
+    }
+  },
+
+  async asegurarLogosCargados(datosActa = {}) {
+    if (!datosActa.logoIzquierdo && !this.LOGO_IZQUIERDO_DATA_URL && this.RUTA_LOGO_IZQUIERDO) {
+      this.LOGO_IZQUIERDO_DATA_URL = await this.cargarImagenComoDataUrl(this.RUTA_LOGO_IZQUIERDO);
+    }
+    if (!datosActa.logoDerecho && !this.LOGO_DERECHO_DATA_URL && this.RUTA_LOGO_DERECHO) {
+      this.LOGO_DERECHO_DATA_URL = await this.cargarImagenComoDataUrl(this.RUTA_LOGO_DERECHO);
+    }
+  },
+
+  async descargarPDF(datosActa) {
     const jspdfLib = window.jspdf;
     if (!jspdfLib || typeof jspdfLib.jsPDF !== 'function') {
       throw new Error('La librería jsPDF no está cargada. Verifica tu conexión o las etiquetas CDN en index.html.');
@@ -41,34 +82,48 @@ window.GeneradorActaDefensa = {
       throw new Error('El complemento jspdf-autotable no está cargado en index.html.');
     }
 
+    await this.asegurarLogosCargados(datosActa);
+
     const pageWidth = doc.internal.pageSize.getWidth();
     const marginX = 14;
     const contentWidth = pageWidth - marginX * 2;
     let y = 14;
 
-    // 1. Membrete institucional UNELLEZ
+    // 1. Logos superiores (izquierdo UNELLEZ / derecho Programa Ciencias Básicas y Aplicadas)
+    const logoSize = 28;
+    const logoY = y - 3;
+    const logoIzq = datosActa.logoIzquierdo || this.LOGO_IZQUIERDO_DATA_URL;
+    const logoDer = datosActa.logoDerecho || this.LOGO_DERECHO_DATA_URL;
+
+    if (logoIzq) {
+      doc.addImage(logoIzq, this.detectarFormatoImagen(logoIzq), marginX, logoY, logoSize, logoSize);
+    }
+    if (logoDer) {
+      doc.addImage(
+        logoDer,
+        this.detectarFormatoImagen(logoDer),
+        pageWidth - marginX - logoSize,
+        logoY,
+        logoSize,
+        logoSize
+      );
+    }
+
+    // 2. Membrete institucional (sin palabra suelta "UNELLEZ" arriba)
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(11);
-    doc.text('UNELLEZ', pageWidth / 2, y, { align: 'center' });
-    y += 4.5;
-
     doc.setFontSize(9.5);
-    doc.text('UNIVERSIDAD NACIONAL EXPERIMENTAL', pageWidth / 2, y, { align: 'center' });
-    y += 4.2;
-    doc.text('DE LOS LLANOS OCCIDENTALES', pageWidth / 2, y, { align: 'center' });
-    y += 4.2;
-    doc.text('"EZEQUIEL ZAMORA"', pageWidth / 2, y, { align: 'center' });
-    y += 4.2;
-    doc.text('VICERRECTORADO DE PLANIFICACIÓN Y DESARROLLO SOCIAL', pageWidth / 2, y, { align: 'center' });
-    y += 4.2;
-    doc.text('PROGRAMA CIENCIAS BÁSICAS Y APLICADAS', pageWidth / 2, y, { align: 'center' });
-    y += 4.2;
-    doc.text('SUB PROGRAMA INGENIERÍA INFORMÁTICA', pageWidth / 2, y, { align: 'center' });
-    y += 4.2;
-    doc.text('BARINAS ESTADO BARINAS', pageWidth / 2, y, { align: 'center' });
-    y += 6;
+    doc.text('UNIVERSIDAD NACIONAL EXPERIMENTAL', pageWidth / 2, y + 2, { align: 'center' });
+    doc.text('DE LOS LLANOS OCCIDENTALES', pageWidth / 2, y + 6.2, { align: 'center' });
+    doc.text('"EZEQUIEL ZAMORA"', pageWidth / 2, y + 10.4, { align: 'center' });
+    doc.setFontSize(8.8);
+    doc.text('VICERRECTORADO DE PLANIFICACIÓN Y DESARROLLO SOCIAL', pageWidth / 2, y + 14.5, { align: 'center' });
+    doc.text('PROGRAMA CIENCIAS BÁSICAS Y APLICADAS', pageWidth / 2, y + 18.6, { align: 'center' });
+    doc.text('SUB PROGRAMA INGENIERÍA INFORMÁTICA', pageWidth / 2, y + 22.7, { align: 'center' });
+    doc.text('BARINAS ESTADO BARINAS', pageWidth / 2, y + 26.8, { align: 'center' });
 
-    // 2. Cuadro de datos de la sesión (Subprograma, Período, Subproyecto, Sección, Profesor, Fecha)
+    y += 31;
+
+    // 3. Cuadro de datos de la sesión (sin bloque intermedio "PROGRAMA CIENCIAS BÁSICAS")
     const subprogramaTxt = String(datosActa.subprograma || 'INGENIERÍA EN INFORMÁTICA').toUpperCase();
     const periodoTxt = String(datosActa.periodo || '').toUpperCase();
     const subproyectoTxt = String(datosActa.subproyecto || 'PROYECTO DE GRADO').toUpperCase();
@@ -108,20 +163,25 @@ window.GeneradorActaDefensa = {
       ]
     });
 
-    y = doc.lastAutoTable.finalY + 5;
+    y = doc.lastAutoTable.finalY + 4;
 
-    // 3. Título del formato y leyenda A / M / R
+    // 4. Recuadros separados para PRESENTACIÓN DE TÍTULOS y leyenda A / M / R
+    const altoRecuadro = 6.2;
+    doc.setDrawColor(30, 41, 59);
+    doc.setLineWidth(0.25);
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9.5);
-    doc.text('PROGRAMA CIENCIAS BÁSICAS', pageWidth / 2, y, { align: 'center' });
-    y += 4.5;
-    doc.text('PRESENTACIÓN DE TÍTULOS', pageWidth / 2, y, { align: 'center' });
-    y += 4.5;
-    doc.setFontSize(8.5);
-    doc.text('A = APROBADO / M = MODIFICAR / R = REPROBADO', pageWidth / 2, y, { align: 'center' });
-    y += 3.5;
+    doc.setFontSize(8.8);
 
-    // 4. Preparación de filas (mínimo 14 filas como el formato oficial)
+    doc.rect(marginX, y, contentWidth, altoRecuadro);
+    doc.text('PRESENTACIÓN DE TÍTULOS', pageWidth / 2, y + 4.1, { align: 'center' });
+    y += altoRecuadro + 1.5;
+
+    doc.setFontSize(8.2);
+    doc.rect(marginX, y, contentWidth, altoRecuadro);
+    doc.text('A = APROBADO / M = MODIFICAR / R = REPROBADO', pageWidth / 2, y + 4.1, { align: 'center' });
+    y += altoRecuadro + 2;
+
+    // 5. Preparación de filas (mínimo 14 filas como el formato original)
     const filasDatos = Array.isArray(datosActa.filas) ? datosActa.filas : [];
     const totalFilas = Math.max(14, filasDatos.length);
     const bodyTabla = [];
@@ -166,14 +226,14 @@ window.GeneradorActaDefensa = {
         halign: 'center'
       },
       columnStyles: {
-        0: { cellWidth: 10, halign: 'center', fontStyle: 'bold' }, // N.°
-        1: { cellWidth: 21, halign: 'center' },                     // C.I
-        2: { cellWidth: 50, halign: 'left' },                       // APELLIDO Y NOMBRE
-        3: { cellWidth: 8, halign: 'center', fontStyle: 'bold' },   // T1
-        4: { cellWidth: 8, halign: 'center', fontStyle: 'bold' },   // T2
-        5: { cellWidth: 8, halign: 'center', fontStyle: 'bold' },   // T3
-        6: { cellWidth: 55, halign: 'left' },                       // OBSERVACIONES
-        7: { cellWidth: contentWidth - 160, halign: 'center' }      // FIRMA
+        0: { cellWidth: 10, halign: 'center', fontStyle: 'bold' },
+        1: { cellWidth: 21, halign: 'center' },
+        2: { cellWidth: 50, halign: 'left' },
+        3: { cellWidth: 8, halign: 'center', fontStyle: 'bold' },
+        4: { cellWidth: 8, halign: 'center', fontStyle: 'bold' },
+        5: { cellWidth: 8, halign: 'center', fontStyle: 'bold' },
+        6: { cellWidth: 55, halign: 'left' },
+        7: { cellWidth: contentWidth - 160, halign: 'center' }
       },
       head: [
         [
