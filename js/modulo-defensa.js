@@ -352,9 +352,8 @@ window.ModuloDefensa = {
         this.mostrarDetalleVotosProyeccion = false;
 
         await this.cargarEstadoDefensaPresencial(true);
-        await this.generarYDescargarActaDefensaPDF(sesionCerrada);
         this.mensajeDefensaOk =
-          'Sesión de defensa presencial finalizada y acta de la sesión descargada en PDF.';
+          'Sesión de defensa presencial finalizada. Ya puedes generar el acta PDF cuando lo desees.';
       } finally {
         this.gestionandoJornadaDefensa = false;
       }
