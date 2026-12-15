@@ -23,6 +23,7 @@ createApp({
         cargandoPerfil: false,
         cargandoAuth: false,
         validandoToken: false,
+        mostrarPerfilTopbar: false,
         modoAcceso: 'login', // 'login' | 'registro_docente' | 'registro_estudiante'
         seccionInvitacion: null, // { id, codigo_seccion }
         usuarioAuth: null,
@@ -349,6 +350,7 @@ createApp({
 
       limpiarContexto() {
         this.cargandoPerfil = false;
+        this.mostrarPerfilTopbar = false;
         this.tipoUsuario = null;
         this.perfilDocente = null;
         this.perfilEstudiante = null;

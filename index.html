@@ -12,8 +12,19 @@
   <div id="app">
     <header class="topbar">
       <div class="topbar-title">Sistema de Propuestas de Grado - UNELLEZ</div>
-      <div class="topbar-actions">
+      <div class="topbar-actions" style="position: relative;">
         <span class="badge-conexion">{{ enLinea ? 'En línea' : 'Sin conexión' }}</span>
+
+        <button
+          v-if="usuarioAuth"
+          type="button"
+          class="btn btn-secondary"
+          style="width: auto; padding: 6px 12px; font-size: 0.85rem;"
+          @click="mostrarPerfilTopbar = !mostrarPerfilTopbar"
+        >
+          Mi perfil
+        </button>
+
         <button
           v-if="usuarioAuth"
           type="button"
@@ -22,6 +33,56 @@
         >
           Cerrar sesión
         </button>
+
+        <!-- Panel desplegable de "Mi perfil" en la esquina superior derecha -->
+        <div
+          v-if="usuarioAuth && mostrarPerfilTopbar"
+          style="position: absolute; top: calc(100% + 8px); right: 0; z-index: 60; width: 340px; max-width: 92vw; background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 10px; padding: 14px 16px; box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16); text-align: left;"
+        >
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; margin-bottom: 10px;">
+            <div>
+              <h3 style="margin: 0 0 2px 0; font-size: 1rem; color: #0f3d6e;">{{ nombreUsuario }}</h3>
+              <p class="subtitle" style="margin: 0; font-size: 0.84rem;">Correo: <strong>{{ usuarioAuth.email }}</strong></p>
+            </div>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              style="width: auto; padding: 3px 8px; font-size: 0.78rem;"
+              @click="mostrarPerfilTopbar = false"
+            >
+              Ocultar
+            </button>
+          </div>
+
+          <div v-if="errorPerfil" class="alert-error" style="margin-bottom: 10px;">
+            {{ errorPerfil }}
+          </div>
+
+          <div v-if="cargandoPerfil" class="info-list">
+            <p class="subtitle" style="margin-bottom: 0;">Cargando perfil...</p>
+          </div>
+
+          <div v-else-if="tipoUsuario === 'docente'" data-perfil-docente></div>
+
+          <div v-else-if="tipoUsuario === 'estudiante'" class="info-list">
+            <p style="margin: 0 0 6px 0;"><strong>Tipo de cuenta:</strong> Estudiante</p>
+            <p v-if="perfilEstudiante" style="margin: 0 0 6px 0;">
+              <strong>Cédula:</strong> {{ perfilEstudiante.cedula }}
+            </p>
+            <p v-if="perfilEstudiante && perfilEstudiante.secciones" style="margin: 0;">
+              <strong>Sección asignada:</strong> {{ perfilEstudiante.secciones.codigo_seccion }}
+            </p>
+            <p v-else-if="perfilEstudiante" style="margin: 0;">
+              <strong>Sección asignada ID:</strong> {{ perfilEstudiante.seccion_id }}
+            </p>
+          </div>
+
+          <div v-else class="info-list">
+            <p style="color: #b45309; margin: 0;">
+              Tu usuario está autenticado en Auth, pero aún no tiene un perfil asociado en <code>docentes</code> ni en <code>estudiantes</code>.
+            </p>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -36,17 +97,16 @@
 
       <!-- VISTA 2: AUTENTICADO -->
       <div v-else class="card">
-        <h2>Bienvenido/a, {{ nombreUsuario }}</h2>
-        <p class="subtitle">Correo: <strong>{{ usuarioAuth.email }}</strong></p>
+        <h2>Hola, {{ nombreUsuario }}</h2>
 
         <div v-if="errorPerfil" class="alert-error">
           {{ errorPerfil }}
         </div>
 
-        <!-- Perfil Docente + Módulos por Rol -->
+        <!-- Módulos por Rol del Docente -->
         <div v-if="tipoUsuario === 'docente'" data-vista="docente"></div>
 
-        <!-- Perfil Estudiante + Módulo del Estudiante -->
+        <!-- Módulo del Estudiante -->
         <div v-else-if="tipoUsuario === 'estudiante'" data-vista="estudiante"></div>
 
         <!-- Mientras se carga el perfil -->
@@ -110,6 +170,14 @@
           contenedor.innerHTML = await resp.text();
 
           if (v.url === './vistas/docente.html') {
+            const perfilDocenteOrigen = contenedor.querySelector('[data-perfil-docente]');
+            const perfilDocenteDestino = document.querySelector('header [data-perfil-docente]');
+            if (perfilDocenteOrigen && perfilDocenteDestino) {
+              perfilDocenteDestino.innerHTML = perfilDocenteOrigen.innerHTML;
+              perfilDocenteDestino.style.display = 'block';
+              perfilDocenteOrigen.remove();
+            }
+
             for (const sub of subvistasRol) {
               const subCont = contenedor.querySelector(sub.selector);
               if (!subCont) continue;

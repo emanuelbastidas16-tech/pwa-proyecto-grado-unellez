@@ -1,15 +1,37 @@
 <div>
-  <div class="info-list">
-    <p><strong>Tipo de cuenta:</strong> Docente</p>
-    <p v-if="periodoActivoNombre">
-      <strong>Período académico activo:</strong> {{ periodoActivoNombre }}
-    </p>
-    <p v-if="perfilDocente && Array.isArray(perfilDocente.titulos_academicos) && perfilDocente.titulos_academicos.length > 0">
-      <strong>Títulos académicos:</strong> {{ perfilDocente.titulos_academicos.join(', ') }}
-    </p>
-    <p v-if="perfilDocente && perfilDocente.es_superusuario">
-      <span class="role-tag">Superusuario</span>
-    </p>
+  <!-- Detalles de perfil del docente movidos al menú desplegable "Mi perfil" de la esquina superior derecha -->
+  <div data-perfil-docente style="display: none;">
+    <div class="info-list">
+      <p style="margin: 0 0 6px 0;"><strong>Tipo de cuenta:</strong> Docente</p>
+      <p v-if="periodoActivoNombre" style="margin: 0 0 6px 0;">
+        <strong>Período académico activo:</strong> {{ periodoActivoNombre }}
+      </p>
+      <p
+        v-if="perfilDocente && Array.isArray(perfilDocente.titulos_academicos) && perfilDocente.titulos_academicos.length > 0"
+        style="margin: 0 0 6px 0;"
+      >
+        <strong>Títulos académicos:</strong> {{ perfilDocente.titulos_academicos.join(', ') }}
+      </p>
+      <p v-if="perfilDocente && perfilDocente.es_superusuario" style="margin: 0 0 8px 0;">
+        <span class="role-tag">Superusuario</span>
+      </p>
+    </div>
+
+    <div class="info-list" style="margin-top: 6px;">
+      <p style="margin: 0 0 6px 0;"><strong>Cargos / Roles asignados en el período activo:</strong></p>
+      <div v-if="rolesDocente.length > 0">
+        <span
+          v-for="r in rolesDocente"
+          :key="r.id"
+          class="role-tag"
+        >
+          {{ textoCargo(r.cargo) }} (Período ID: {{ r.periodo_id }})
+        </span>
+      </div>
+      <p v-else-if="!(perfilDocente && perfilDocente.es_superusuario)" style="color: #64748b; margin: 0;">
+        Sin roles asignados en el período activo.
+      </p>
+    </div>
   </div>
 
   <!-- Pantalla de espera cuando el docente aún no tiene roles asignados en el período activo -->
@@ -27,20 +49,6 @@
   </div>
 
   <div v-else class="info-list">
-    <p><strong>Cargos / Roles asignados en el período activo:</strong></p>
-    <div v-if="rolesDocente.length > 0">
-      <span
-        v-for="r in rolesDocente"
-        :key="r.id"
-        class="role-tag"
-      >
-        {{ textoCargo(r.cargo) }} (Período ID: {{ r.periodo_id }})
-      </span>
-    </div>
-    <p v-else-if="!(perfilDocente && perfilDocente.es_superusuario)" style="color: #64748b;">
-      Sin roles asignados en el período activo.
-    </p>
-
     <div v-if="mensajeDocenteOk" class="alert-success" style="margin-top: 12px;">{{ mensajeDocenteOk }}</div>
     <div v-if="errorDocente" class="alert-error" style="margin-top: 12px;">{{ errorDocente }}</div>
 
