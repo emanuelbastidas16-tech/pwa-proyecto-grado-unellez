@@ -278,6 +278,33 @@ window.ModuloDefensa = {
       this.mostrarDetalleVotosProyeccion = !this.mostrarDetalleVotosProyeccion;
     },
 
+    resolverEstatusDesdeVotosDefensa(votos = [], estatusPropuesta = '') {
+      const lista = Array.isArray(votos) ? votos : [];
+      if (!lista.length) return '';
+
+      const aprobar = lista.filter(v => v.voto === 'aprobar').length;
+      const aprobarMod = lista.filter(v => v.voto === 'aprobar_con_modificacion').length;
+      const rechazar = lista.filter(v => v.voto === 'rechazar').length;
+      const total = lista.length;
+      const mayoria = Math.floor(total / 2) + 1;
+      const favorables = aprobar + aprobarMod;
+
+      let estatusVotacion = '';
+      if (favorables >= mayoria) {
+        estatusVotacion = aprobarMod > 0 ? 'aprobado_con_modificacion' : 'aprobado';
+      } else if (rechazar >= mayoria) {
+        estatusVotacion = 'rechazado';
+      }
+
+      if (!estatusVotacion) return '';
+
+      const limpProp = String(estatusPropuesta || '').trim().toLowerCase();
+      if (['aprobado', 'aprobado_con_modificacion', 'rechazado'].includes(limpProp)) {
+        return limpProp;
+      }
+      return estatusVotacion;
+    },
+
     async iniciarSesionDefensaPresencial() {
       if (!this.esDocenteDeSeccion || !window.sbClient) return;
       this.errorDefensa = '';
@@ -477,7 +504,7 @@ window.ModuloDefensa = {
         if (idsEstudiantes.length > 0) {
           const { data: propRows, error: errProp } = await window.sbClient
             .from('propuestas')
-            .select('id, estudiante_id, titulo, estatus, etapa_actual, observacion_comision, observacion_docente, creado_en, actualizado_en')
+            .select('id, estudiante_id, titulo, estatus, etapa_actual, fase_votacion, observacion_comision, observacion_docente, creado_en, actualizado_en')
             .in('estudiante_id', idsEstudiantes)
             .order('id', { ascending: true });
 
@@ -489,40 +516,71 @@ window.ModuloDefensa = {
         }
 
         const estatusResueltos = new Set(['aprobado', 'aprobado_con_modificacion', 'rechazado']);
-        const propuestasCandidatasResueltas = propuestasSeccion.filter(p =>
-          estatusResueltos.has(String(p.estatus || '').trim().toLowerCase())
-        );
 
-        // 4. Filtrar solo propuestas resueltas en ESTA sesión específica
-        const idsCandidatas = propuestasCandidatasResueltas.map(p => p.id);
-        let idsPropuestasEnSesion = new Set();
+        // Excluir cualquier propuesta que no pertenezca a la etapa/fase de defensa_presencial
+        const propuestasEnDefensaPresencial = propuestasSeccion.filter(p => {
+          const etapa = String(p.etapa_actual || '').trim().toLowerCase();
+          const fase = String(p.fase_votacion || '').trim().toLowerCase();
+          return etapa === 'defensa_presencial' && fase === 'defensa_presencial';
+        });
+
+        const idsCandidatas = propuestasEnDefensaPresencial.map(p => p.id);
+        const votosPorPropuestaSesion = new Map();
+        const obsDefensaPorPropuesta = new Map();
 
         if (idsCandidatas.length > 0) {
           const { data: votosDeSesion, error: errVotosSes } = await window.sbClient
             .from('votos_defensa_presencial')
-            .select('propuesta_id, sesion_id, actualizado_en')
+            .select('propuesta_id, jurado_id, voto, observacion, sesion_id, actualizado_en')
             .eq('sesion_id', sesionObjetivo.id)
-            .in('propuesta_id', idsCandidatas);
+            .in('propuesta_id', idsCandidatas)
+            .order('id', { ascending: true });
 
           if (!errVotosSes && Array.isArray(votosDeSesion)) {
-            votosDeSesion.forEach(v => idsPropuestasEnSesion.add(Number(v.propuesta_id)));
-          }
+            votosDeSesion.forEach(v => {
+              const pid = Number(v.propuesta_id);
+              const votoLimpio = String(v.voto || '').trim().toLowerCase();
 
-          if (sesionObjetivo.inicio_en) {
-            const inicioMs = new Date(sesionObjetivo.inicio_en).getTime();
-            const finMs = sesionObjetivo.fin_en ? new Date(sesionObjetivo.fin_en).getTime() : Date.now();
-            propuestasCandidatasResueltas.forEach(p => {
-              const marcaProp = p.actualizado_en ? new Date(p.actualizado_en).getTime() : NaN;
-              if (Number.isFinite(marcaProp) && marcaProp >= inicioMs && marcaProp <= finMs) {
-                idsPropuestasEnSesion.add(Number(p.id));
+              if (!votosPorPropuestaSesion.has(pid)) {
+                votosPorPropuestaSesion.set(pid, []);
+              }
+              votosPorPropuestaSesion.get(pid).push({
+                ...v,
+                voto: votoLimpio
+              });
+
+              const obsLimpia = String(v.observacion || '').trim();
+              if (obsLimpia) {
+                if (!obsDefensaPorPropuesta.has(pid)) {
+                  obsDefensaPorPropuesta.set(pid, []);
+                }
+                const listaObs = obsDefensaPorPropuesta.get(pid);
+                if (!listaObs.includes(obsLimpia)) {
+                  listaObs.push(obsLimpia);
+                }
               }
             });
           }
         }
 
-        const propuestasResueltasSesion = propuestasCandidatasResueltas.filter(p =>
-          idsPropuestasEnSesion.has(Number(p.id))
-        );
+        const propuestasResueltasSesion = propuestasEnDefensaPresencial
+          .map(p => {
+            const pid = Number(p.id);
+            const votosProp = votosPorPropuestaSesion.get(pid) || [];
+            const estatusActual = String(p.estatus || '').trim().toLowerCase();
+            if (!votosProp.length || !estatusResueltos.has(estatusActual)) {
+              return null;
+            }
+            const estatusDefensa = this.resolverEstatusDesdeVotosDefensa(votosProp, p.estatus);
+            if (!estatusResueltos.has(estatusDefensa)) {
+              return null;
+            }
+            return {
+              ...p,
+              estatusDefensa
+            };
+          })
+          .filter(Boolean);
 
         const propsPorEst = new Map();
         propuestasResueltasSesion.forEach(p => {
@@ -536,13 +594,14 @@ window.ModuloDefensa = {
           .filter(est => (propsPorEst.get(est.id) || []).length > 0)
           .map(est => {
             const props = propsPorEst.get(est.id) || [];
-            const t1 = props[0] ? window.GeneradorActaDefensa.traducirEstatusALetra(props[0].estatus) : '';
-            const t2 = props[1] ? window.GeneradorActaDefensa.traducirEstatusALetra(props[1].estatus) : '';
-            const t3 = props[2] ? window.GeneradorActaDefensa.traducirEstatusALetra(props[2].estatus) : '';
+            const t1 = props[0] ? window.GeneradorActaDefensa.traducirEstatusALetra(props[0].estatusDefensa) : '';
+            const t2 = props[1] ? window.GeneradorActaDefensa.traducirEstatusALetra(props[1].estatusDefensa) : '';
+            const t3 = props[2] ? window.GeneradorActaDefensa.traducirEstatusALetra(props[2].estatusDefensa) : '';
 
             const obsLista = props
               .map((p, idx) => {
-                const obs = (p.observacion_comision || '').trim();
+                const listaObsProp = obsDefensaPorPropuesta.get(Number(p.id)) || [];
+                const obs = listaObsProp.join(' / ').trim();
                 if (!obs) return '';
                 return props.length > 1 ? `T${idx + 1}: ${obs}` : obs;
               })
@@ -572,7 +631,7 @@ window.ModuloDefensa = {
         });
 
         this.mensajeDefensaOk =
-          `Acta de registro de defensa presencial descargada (Sesión #${sesionObjetivo.id} · ${filasGeneradas.length} estudiante(s) resuelto(s)).`;
+          `Acta de registro de defensa presencial descargada (Sesión #${sesionObjetivo.id} · ${filasGeneradas.length} estudiante(s) resuelto(s) en defensa presencial).`;
       } catch (err) {
         console.error('Error generando PDF de defensa presencial:', err);
         this.errorDefensa = err?.message || 'No se pudo generar el PDF de defensa presencial.';
