@@ -179,22 +179,49 @@
             <span v-if="seccionDefensaActualObj"> — Sección {{ seccionDefensaActualObj.codigo_seccion }}</span>
           </h3>
           <p class="subtitle" style="margin: 0.2rem 0 0 0; color: #475569;">
-            Gestiona la habilitación de jurados, selecciona al estudiante en turno y proyecta su propuesta sin mezclar otras funciones del panel.
+            Inicia o finaliza la sesión de defensa presencial, habilita jurados, proyecta propuestas y descarga el acta de la sesión.
           </p>
         </div>
 
         <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
+          <span class="badge" :class="sesionDefensaActiva ? 'badge-aprobado' : 'badge-pendiente'">
+            {{ sesionDefensaActiva ? `Sesión #${sesionDefensaActiva.id} activa` : 'Sin sesión activa' }}
+          </span>
+
           <span class="badge badge-pendiente">
             Jurados habilitados: {{ juradosHabilitadosCount }} · Mayoría: {{ mayoriaDefensaActual }}
           </span>
+
           <button
+            v-if="!sesionDefensaActiva"
             type="button"
-            class="btn btn-primary"
-            :disabled="generandoActaDefensa"
-            @click="generarYDescargarActaDefensaPDF()"
+            class="btn btn-success"
+            :disabled="gestionandoJornadaDefensa"
+            @click="iniciarSesionDefensaPresencial()"
           >
-            {{ generandoActaDefensa ? 'Generando PDF...' : 'Generar Acta PDF' }}
+            {{ gestionandoJornadaDefensa ? 'Iniciando...' : 'Iniciar defensa presencial' }}
           </button>
+
+          <template v-else>
+            <button
+              type="button"
+              class="btn btn-primary"
+              :disabled="generandoActaDefensa || gestionandoJornadaDefensa"
+              @click="generarYDescargarActaDefensaPDF()"
+            >
+              {{ generandoActaDefensa ? 'Generando PDF...' : 'Generar Acta PDF' }}
+            </button>
+
+            <button
+              type="button"
+              class="btn btn-danger"
+              :disabled="gestionandoJornadaDefensa || generandoActaDefensa"
+              @click="finalizarSesionDefensaPresencial()"
+            >
+              {{ gestionandoJornadaDefensa ? 'Finalizando...' : 'Finalizar defensa presencial' }}
+            </button>
+          </template>
+
           <button
             type="button"
             class="btn btn-secondary"
@@ -249,7 +276,13 @@
           Propuesta proyectada en defensa ahora
         </strong>
 
-        <div v-if="!propuestaActivaDefensaObj" class="info-list" style="margin: 0; background: #ffffff;">
+        <div v-if="!sesionDefensaActiva" class="info-list" style="margin: 0; background: #ffffff;">
+          <p class="subtitle" style="margin-bottom: 0;">
+            La sesión de defensa presencial no está iniciada. Pulsa <strong>Iniciar defensa presencial</strong> para abrir una nueva sesión.
+          </p>
+        </div>
+
+        <div v-else-if="!propuestaActivaDefensaObj" class="info-list" style="margin: 0; background: #ffffff;">
           <p class="subtitle" style="margin-bottom: 0;">
             Ninguna propuesta está activa en este momento. Selecciona un estudiante de la lista inferior y luego elige su propuesta para proyectarla a pantalla completa.
           </p>
@@ -381,7 +414,7 @@
                   class="btn"
                   :class="Number(propuestaActivaDefensaId) === Number(propDef.id) ? 'btn-success' : 'btn-primary'"
                   style="font-size: 0.84rem;"
-                  :disabled="guardandoSesionDefensa"
+                  :disabled="guardandoSesionDefensa || !sesionDefensaActiva"
                   @click="seleccionarPropuestaActivaDefensa(propDef.id)"
                 >
                   {{ Number(propuestaActivaDefensaId) === Number(propDef.id) ? 'Proyectando ahora' : 'Proyectar y habilitar voto' }}
