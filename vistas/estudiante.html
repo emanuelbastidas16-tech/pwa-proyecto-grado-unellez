@@ -29,37 +29,6 @@
   <div v-if="mensajePropuestaOk" class="alert-success">{{ mensajePropuestaOk }}</div>
   <div v-if="errorPropuesta" class="alert-error">{{ errorPropuesta }}</div>
 
-  <!-- Opción cuando la Comisión aprobó 1 o más propuestas -->
-  <div
-    v-if="puedeElegirDefensaPresencial"
-    class="proposal-form-box"
-    style="border-color: #0d9488; background: #f0fdfa;"
-  >
-    <h3 style="margin-bottom: 6px; color: #115e59;">
-      ¡Tienes {{ propuestasAprobadasComisionEstudiante.length }}
-      {{ propuestasAprobadasComisionEstudiante.length === 1 ? 'propuesta aprobada' : 'propuestas aprobadas' }} por la Comisión!
-    </h3>
-    <p class="subtitle" style="margin-bottom: 10px; color: #134e4a;">
-      Puedes continuar directamente a la fase de <strong>Defensa Presencial</strong> con
-      {{ propuestasAprobadasComisionEstudiante.length === 1 ? 'la propuesta que ya tienes aprobada' : 'las propuestas que ya tienes aprobadas' }}
-      <span v-if="puedeEnviarNuevaPropuesta">
-        , o si lo prefieres puedes enviar <strong>{{ cupoReemplazoPropuestas }}</strong>
-        {{ cupoReemplazoPropuestas === 1 ? 'nueva propuesta' : 'nuevas propuestas' }} abajo para intentar llegar a la defensa presencial con tus 3 propuestas aprobadas.
-      </span>
-    </p>
-
-    <div class="action-row">
-      <button
-        type="button"
-        class="btn btn-success"
-        :disabled="avanzandoDefensa"
-        @click="avanzarADefensaPresencial"
-      >
-        {{ avanzandoDefensa ? 'Procesando pase a defensa...' : 'Continuar a Defensa Presencial con lo aprobado' }}
-      </button>
-    </div>
-  </div>
-
   <!-- Aviso cuando tiene propuestas activas/pendientes en Defensa Presencial -->
   <div
     v-if="yaEstaEnDefensaPresencial"
@@ -230,6 +199,28 @@
         style="background: #f0fdfa; border-left: 3px solid #0d9488; padding: 8px 10px; margin-top: 8px; font-size: 0.86rem; color: #115e59;"
       >
         <strong>Dictamen / Observación de la comisión:</strong> {{ prop.observacion_comision }}
+      </div>
+
+      <!-- Botón individual para enviar propuesta aprobada a Defensa Presencial -->
+      <div v-if="puedeEnviarPropuestaADefensa(prop)" style="margin-top: 10px;">
+        <button
+          type="button"
+          class="btn btn-success"
+          style="width: auto; padding: 6px 12px; font-size: 0.85rem;"
+          :disabled="tieneRevisionPendientePrevia || Number(enviandoPropuestaDefensaId) === Number(prop.id)"
+          @click="enviarPropuestaADefensaPresencial(prop, idx)"
+        >
+          {{ Number(enviandoPropuestaDefensaId) === Number(prop.id)
+            ? 'Enviando a Defensa Presencial...'
+            : 'Enviar a Defensa Presencial' }}
+        </button>
+        <p
+          v-if="tieneRevisionPendientePrevia"
+          class="subtitle"
+          style="margin-top: 6px; margin-bottom: 0; font-size: 0.8rem;"
+        >
+          Completa primero la revisión de tus propuestas pendientes para habilitar el pase a Defensa Presencial.
+        </p>
       </div>
 
       <!-- Botón y formulario para agregar propuesta modificada según los votos de modificación recibidos -->

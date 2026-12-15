@@ -5,6 +5,7 @@ window.ModuloEstudiante = {
       conteoVotosModificacionPorPropuesta: {},
       cargandoPropuestas: false,
       guardandoPropuesta: false,
+      enviandoPropuestaDefensaId: null,
       avanzandoDefensa: false,
       errorPropuesta: '',
       mensajePropuestaOk: '',
@@ -42,11 +43,17 @@ window.ModuloEstudiante = {
       return this.propuestasPrincipalesEstudiante.filter(p => p.estatus !== 'rechazado');
     },
     propuestasAprobadasComisionEstudiante() {
-      return this.propuestasEstudiante.filter(
-        p =>
-          (p.estatus === 'aprobado' || p.estatus === 'aprobado_con_modificacion') &&
-          p.etapa_actual !== 'defensa_presencial'
-      );
+      return this.propuestasEstudiante.filter(p => {
+        if (p.etapa_actual === 'defensa_presencial') return false;
+        if (p.estatus === 'aprobado') return true;
+        if (p.estatus === 'aprobado_con_modificacion') {
+          const yaTieneModificada = this.propuestasEstudiante.some(
+            hija => Number(hija.propuesta_padre_id) === Number(p.id)
+          );
+          return !yaTieneModificada;
+        }
+        return false;
+      });
     },
     propuestasEnDefensaEstudiante() {
       return this.propuestasEstudiante.filter(
@@ -61,12 +68,14 @@ window.ModuloEstudiante = {
     yaEstaEnDefensaPresencial() {
       return this.propuestasEnDefensaPendientesEstudiante.length > 0;
     },
-    puedeElegirDefensaPresencial() {
-      const tienePendientesRevision = this.propuestasEstudiante.some(
-        p => p.estatus === 'pendiente'
+    tieneRevisionPendientePrevia() {
+      return this.propuestasEstudiante.some(
+        p => p.estatus === 'pendiente' && p.etapa_actual !== 'defensa_presencial'
       );
-      if (tienePendientesRevision) return false;
-      return this.propuestasAprobadasComisionEstudiante.length > 0;
+    },
+    puedeElegirDefensaPresencial() {
+      if (this.tieneRevisionPendientePrevia) return false;
+      return this.propuestasAprobadasComisionEstudiante.some(p => p.estatus === 'aprobado');
     },
     tienePropuestasRechazadasEstudiante() {
       return this.propuestasPrincipalesEstudiante.some(p => p.estatus === 'rechazado');
@@ -104,6 +113,7 @@ window.ModuloEstudiante = {
       this.conteoVotosModificacionPorPropuesta = {};
       this.cargandoPropuestas = false;
       this.guardandoPropuesta = false;
+      this.enviandoPropuestaDefensaId = null;
       this.avanzandoDefensa = false;
       this.errorPropuesta = '';
       this.mensajePropuestaOk = '';
@@ -202,6 +212,11 @@ window.ModuloEstudiante = {
       return this.obtenerCupoRestanteModificadas(prop) > 0;
     },
 
+    puedeEnviarPropuestaADefensa(prop) {
+      if (!prop || !prop.id) return false;
+      return prop.estatus === 'aprobado' && prop.etapa_actual !== 'defensa_presencial';
+    },
+
     obtenerEtiquetaSiguienteModificada(prop, idx = 0) {
       const codigoBase = this.obtenerCodigoPropuesta(prop, idx);
       const cantidadHijas = this.obtenerCantidadModificadasEnviadas(prop.id);
@@ -274,6 +289,49 @@ window.ModuloEstudiante = {
         await this.cargarPropuestasEstudiante(this.usuarioAuth.id);
       } finally {
         this.guardandoPropuestaModificada = false;
+      }
+    },
+
+    async enviarPropuestaADefensaPresencial(prop, idx = 0) {
+      this.errorPropuesta = '';
+      this.mensajePropuestaOk = '';
+
+      if (!this.usuarioAuth?.id || !prop?.id) return;
+      if (!this.puedeEnviarPropuestaADefensa(prop)) {
+        this.errorPropuesta = 'Solo las propuestas aprobadas fuera de Defensa Presencial pueden enviarse a esta etapa.';
+        return;
+      }
+      if (this.tieneRevisionPendientePrevia) {
+        this.errorPropuesta = 'Espera a que finalice la revisión de tus propuestas pendientes antes de pasar a Defensa Presencial.';
+        return;
+      }
+
+      const codigoProp = this.obtenerCodigoPropuesta(prop, idx);
+      this.enviandoPropuestaDefensaId = prop.id;
+
+      try {
+        const { error } = await window.sbClient
+          .from('propuestas')
+          .update({
+            etapa_actual: 'defensa_presencial',
+            fase_votacion: 'defensa_presencial',
+            estatus: 'pendiente',
+            actualizado_en: new Date().toISOString()
+          })
+          .eq('id', prop.id)
+          .eq('estudiante_id', this.usuarioAuth.id);
+
+        if (error) {
+          console.error('Error enviando propuesta a defensa presencial:', error);
+          this.errorPropuesta = `No se pudo enviar la Propuesta ${codigoProp} a Defensa Presencial: ${error.message}`;
+          return;
+        }
+
+        this.mensajePropuestaOk =
+          `La Propuesta ${codigoProp} ("${prop.titulo}") fue enviada a la fase de Defensa Presencial.`;
+        await this.cargarPropuestasEstudiante(this.usuarioAuth.id);
+      } finally {
+        this.enviandoPropuestaDefensaId = null;
       }
     },
 
@@ -407,7 +465,15 @@ window.ModuloEstudiante = {
         return;
       }
 
-      const idsAprobadas = this.propuestasAprobadasComisionEstudiante.map(p => p.id);
+      const idsAprobadas = this.propuestasAprobadasComisionEstudiante
+        .filter(p => p.estatus === 'aprobado')
+        .map(p => p.id);
+
+      if (!idsAprobadas.length) {
+        this.errorPropuesta = 'No hay propuestas aprobadas listas para pasar a defensa presencial.';
+        return;
+      }
+
       this.avanzandoDefensa = true;
 
       try {
