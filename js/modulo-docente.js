@@ -19,6 +19,7 @@ window.ModuloDocente = {
       votosPorPropuestaDocente: {},
       votacionesAbiertasPropuesta: {},
       mostrarHistorialDocente: false,
+      seccionHistorialId: null,
       cargandoHistorialDocente: false,
       estudiantesHistorialDocente: [],
       estudianteHistorialSeleccionadoId: null,
@@ -57,7 +58,17 @@ window.ModuloDocente = {
     },
     seccionSeleccionadaObj() {
       if (!this.seccionSeleccionadaId) return null;
-      return this.seccionesDocente.find(s => s.id === this.seccionSeleccionadaId) || null;
+      return this.seccionesDocente.find(s => Number(s.id) === Number(this.seccionSeleccionadaId)) || null;
+    },
+    seccionHistorialObj() {
+      if (!this.seccionHistorialId) return null;
+      return this.seccionesDocente.find(s => Number(s.id) === Number(this.seccionHistorialId)) || null;
+    },
+    estudiantesHistorialFiltrados() {
+      if (!this.seccionHistorialId) return this.estudiantesHistorialDocente;
+      return this.estudiantesHistorialDocente.filter(
+        est => Number(est.seccion_id) === Number(this.seccionHistorialId)
+      );
     },
     estudiantesConPropuestasPrimerFiltro() {
       const gruposMap = new Map();
@@ -126,6 +137,7 @@ window.ModuloDocente = {
       this.votosPorPropuestaDocente = {};
       this.votacionesAbiertasPropuesta = {};
       this.mostrarHistorialDocente = false;
+      this.seccionHistorialId = null;
       this.cargandoHistorialDocente = false;
       this.estudiantesHistorialDocente = [];
       this.estudianteHistorialSeleccionadoId = null;
@@ -276,18 +288,25 @@ window.ModuloDocente = {
         this.estudianteComisionSeleccionadoId === estudianteId ? null : estudianteId;
     },
 
-    async alternarHistorialDocente() {
-      this.mostrarHistorialDocente = !this.mostrarHistorialDocente;
+    async alternarHistorialDocente(seccionId = null) {
       this.errorDocente = '';
+      const seccionNum = seccionId !== null && seccionId !== undefined ? Number(seccionId) : null;
 
-      if (this.mostrarHistorialDocente) {
+      if (this.mostrarHistorialDocente && Number(this.seccionHistorialId) === Number(seccionNum)) {
+        this.mostrarHistorialDocente = false;
+        this.seccionHistorialId = null;
         this.estudianteHistorialSeleccionadoId = null;
-        this.votacionesAbiertasPropuesta = {};
-        if (typeof this.votosDefensaAbiertosPropuesta === 'object' && this.votosDefensaAbiertosPropuesta !== null) {
-          this.votosDefensaAbiertosPropuesta = {};
-        }
-        await this.cargarHistorialTodosEstudiantesDocente();
+        return;
       }
+
+      this.mostrarHistorialDocente = true;
+      this.seccionHistorialId = seccionNum;
+      this.estudianteHistorialSeleccionadoId = null;
+      this.votacionesAbiertasPropuesta = {};
+      if (typeof this.votosDefensaAbiertosPropuesta === 'object' && this.votosDefensaAbiertosPropuesta !== null) {
+        this.votosDefensaAbiertosPropuesta = {};
+      }
+      await this.cargarHistorialTodosEstudiantesDocente();
     },
 
     seleccionarEstudianteHistorial(estudianteId) {
@@ -600,7 +619,6 @@ window.ModuloDocente = {
           return;
         }
 
-        // Consulta el voto y el estado de "Me gusta" del jurado actual en segundo filtro
         const idsPropuestas = propuestas.map(p => p.id);
         const mapaMiVoto = {};
         if (this.usuarioAuth?.id && idsPropuestas.length > 0) {
@@ -619,8 +637,6 @@ window.ModuloDocente = {
           });
         }
 
-        // Mantiene las propuestas aún no votadas por el jurado y las que él aprobó
-        // para permitirle dar o quitar "Me gusta" tras aprobar (con votación ya bloqueada).
         const propuestasVisiblesJurado = propuestas.filter(p => {
           const votoPrevio = mapaMiVoto[p.id];
           if (!votoPrevio) return true;
