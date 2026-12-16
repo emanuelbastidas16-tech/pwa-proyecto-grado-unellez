@@ -4,12 +4,15 @@ window.ModuloGobernanza = {
       periodosAcademicos: [],
       periodoSuperusuarioId: null,
       periodoSubprogramaId: null,
+      periodoJefeProgramaId: null,
       nuevoCodigoPeriodo: '',
       creandoPeriodo: false,
       actualizandoPeriodoId: null,
       todosDocentes: [],
       todasAsignacionesRoles: [],
       seccionesSubprograma: [],
+      todosEstudiantesGobernanza: [],
+      todasPropuestasGobernanza: [],
       reasignacionDocenteSeccion: {},
       guardandoSeccionSubprograma: false,
       actualizandoSeccionId: null,
@@ -67,6 +70,180 @@ window.ModuloGobernanza = {
       return this.seccionesSubprograma.filter(
         s => Number(s.periodo_id) === Number(this.periodoSubprogramaId)
       );
+    },
+    periodoConsultaJefeProgramaId() {
+      return this.periodoJefeProgramaId || this.periodoActivoId || this.periodoSubprogramaId || null;
+    },
+    estadisticasJefePrograma() {
+      const periodoId = this.periodoConsultaJefeProgramaId;
+
+      const seccionesPeriodo = periodoId
+        ? this.seccionesSubprograma.filter(s => Number(s.periodo_id) === Number(periodoId))
+        : [...this.seccionesSubprograma];
+
+      const idsSeccionesSet = new Set(seccionesPeriodo.map(s => Number(s.id)));
+
+      const estudiantesPeriodo = this.todosEstudiantesGobernanza.filter(e =>
+        idsSeccionesSet.has(Number(e.seccion_id))
+      );
+
+      const mapaEstSeccion = new Map();
+      estudiantesPeriodo.forEach(e => {
+        mapaEstSeccion.set(e.id, Number(e.seccion_id));
+      });
+
+      const propuestasPeriodo = this.todasPropuestasGobernanza.filter(p =>
+        mapaEstSeccion.has(p.estudiante_id)
+      );
+
+      // Roles y docentes en el período
+      const asignacionesPeriodo = periodoId
+        ? this.todasAsignacionesRoles.filter(r => Number(r.periodo_id) === Number(periodoId))
+        : [...this.todasAsignacionesRoles];
+
+      const docentesConCargoSet = new Set(asignacionesPeriodo.map(r => r.docente_id));
+      const totalDocentesRegistrados = this.todosDocentes.length;
+      const docentesConCargoCount = this.todosDocentes.filter(
+        d => docentesConCargoSet.has(d.id) || Boolean(d.es_superusuario)
+      ).length;
+      const docentesSinCargoCount = Math.max(0, totalDocentesRegistrados - docentesConCargoCount);
+
+      const conteoCargos = {
+        jefe_programa: 0,
+        jefe_subprograma: 0,
+        docente_proyecto_grado: 0,
+        comision_jurado: 0,
+        docente_trabajo_grado: 0
+      };
+      asignacionesPeriodo.forEach(r => {
+        if (Object.prototype.hasOwnProperty.call(conteoCargos, r.cargo)) {
+          conteoCargos[r.cargo] += 1;
+        }
+      });
+
+      // Propuestas principales vs modificadas
+      const totalPropuestas = propuestasPeriodo.length;
+      const propuestasModificadas = propuestasPeriodo.filter(p => Boolean(p.propuesta_padre_id)).length;
+      const propuestasPrincipales = totalPropuestas - propuestasModificadas;
+
+      // Embudo por etapa actual
+      const etapas = {
+        primer_filtro: 0,
+        segundo_filtro: 0,
+        defensa_presencial: 0,
+        finalizado: 0
+      };
+
+      // Dictámenes / estatus
+      const estatus = {
+        pendiente: 0,
+        aprobado: 0,
+        aprobado_con_modificacion: 0,
+        rechazado: 0
+      };
+
+      // Cumplimiento de plazo
+      let aTiempo = 0;
+      let aDestiempo = 0;
+
+      propuestasPeriodo.forEach(p => {
+        const et = String(p.etapa_actual || 'primer_filtro');
+        if (Object.prototype.hasOwnProperty.call(etapas, et)) {
+          etapas[et] += 1;
+        } else {
+          etapas.finalizado += 1;
+        }
+
+        const st = String(p.estatus || 'pendiente');
+        if (Object.prototype.hasOwnProperty.call(estatus, st)) {
+          estatus[st] += 1;
+        } else {
+          estatus.pendiente += 1;
+        }
+
+        if (p.a_destiempo) {
+          aDestiempo += 1;
+        } else {
+          aTiempo += 1;
+        }
+      });
+
+      const pct = (valor, base) => (base > 0 ? Math.round((valor / base) * 100) : 0);
+
+      // Defensa presencial (en curso + ya defendidas/resueltas en defensa)
+      const propuestasEnDefensa = propuestasPeriodo.filter(
+        p => p.etapa_actual === 'defensa_presencial'
+      );
+      const defensaPendientes = propuestasEnDefensa.filter(p => p.estatus === 'pendiente').length;
+      const defensaResueltas = propuestasEnDefensa.filter(p => p.estatus !== 'pendiente').length;
+
+      // Desglose por sección
+      const resumenSecciones = seccionesPeriodo.map(sec => {
+        const secId = Number(sec.id);
+        const estSec = estudiantesPeriodo.filter(e => Number(e.seccion_id) === secId);
+        const idsEstSec = new Set(estSec.map(e => e.id));
+        const propsSec = propuestasPeriodo.filter(p => idsEstSec.has(p.estudiante_id));
+
+        const aprobadasSec = propsSec.filter(p => p.estatus === 'aprobado').length;
+        const conModSec = propsSec.filter(p => p.estatus === 'aprobado_con_modificacion').length;
+        const rechazadasSec = propsSec.filter(p => p.estatus === 'rechazado').length;
+        const pendientesSec = propsSec.filter(p => p.estatus === 'pendiente').length;
+        const enDefensaSec = propsSec.filter(p => p.etapa_actual === 'defensa_presencial').length;
+
+        return {
+          id: sec.id,
+          codigo_seccion: sec.codigo_seccion,
+          docenteNombre: this.obtenerNombreDocentePorId(sec.docente_id),
+          fecha_limite: sec.fecha_limite,
+          totalEstudiantes: estSec.length,
+          totalPropuestas: propsSec.length,
+          aprobadas: aprobadasSec,
+          conModificacion: conModSec,
+          rechazadas: rechazadasSec,
+          pendientes: pendientesSec,
+          enDefensa: enDefensaSec,
+          tasaAprobacion: pct(aprobadasSec + conModSec, propsSec.length)
+        };
+      });
+
+      return {
+        totalSecciones: seccionesPeriodo.length,
+        totalDocentesRegistrados,
+        docentesConCargoCount,
+        docentesSinCargoCount,
+        conteoCargos,
+        totalEstudiantes: estudiantesPeriodo.length,
+        totalPropuestas,
+        propuestasPrincipales,
+        propuestasModificadas,
+        etapas: {
+          ...etapas,
+          pctPrimerFiltro: pct(etapas.primer_filtro, totalPropuestas),
+          pctSegundoFiltro: pct(etapas.segundo_filtro, totalPropuestas),
+          pctDefensa: pct(etapas.defensa_presencial, totalPropuestas),
+          pctFinalizado: pct(etapas.finalizado, totalPropuestas)
+        },
+        estatus: {
+          ...estatus,
+          pctAprobado: pct(estatus.aprobado, totalPropuestas),
+          pctModificacion: pct(estatus.aprobado_con_modificacion, totalPropuestas),
+          pctRechazado: pct(estatus.rechazado, totalPropuestas),
+          pctPendiente: pct(estatus.pendiente, totalPropuestas),
+          tasaAprobacionGlobal: pct(estatus.aprobado + estatus.aprobado_con_modificacion, totalPropuestas)
+        },
+        plazos: {
+          aTiempo,
+          aDestiempo,
+          pctATiempo: pct(aTiempo, totalPropuestas),
+          pctADestiempo: pct(aDestiempo, totalPropuestas)
+        },
+        defensa: {
+          total: propuestasEnDefensa.length,
+          pendientes: defensaPendientes,
+          resueltas: defensaResueltas
+        },
+        resumenSecciones
+      };
     }
   },
 
@@ -75,12 +252,15 @@ window.ModuloGobernanza = {
       this.periodosAcademicos = [];
       this.periodoSuperusuarioId = null;
       this.periodoSubprogramaId = null;
+      this.periodoJefeProgramaId = null;
       this.nuevoCodigoPeriodo = '';
       this.creandoPeriodo = false;
       this.actualizandoPeriodoId = null;
       this.todosDocentes = [];
       this.todasAsignacionesRoles = [];
       this.seccionesSubprograma = [];
+      this.todosEstudiantesGobernanza = [];
+      this.todasPropuestasGobernanza = [];
       this.reasignacionDocenteSeccion = {};
       this.guardandoSeccionSubprograma = false;
       this.actualizandoSeccionId = null;
@@ -141,12 +321,17 @@ window.ModuloGobernanza = {
       this.errorDocente = '';
 
       try {
-        const [resPeriodos, resDocentes, resRoles, resSecciones] = await Promise.all([
-          window.sbClient.from('periodos_academicos').select('*').order('id', { ascending: false }),
-          window.sbClient.from('docentes').select('*').order('apellido', { ascending: true }),
-          window.sbClient.from('asignaciones_roles').select('*').order('id', { ascending: true }),
-          window.sbClient.from('secciones').select('*').order('id', { ascending: true })
-        ]);
+        const [resPeriodos, resDocentes, resRoles, resSecciones, resEstudiantes, resPropuestas] =
+          await Promise.all([
+            window.sbClient.from('periodos_academicos').select('*').order('id', { ascending: false }),
+            window.sbClient.from('docentes').select('*').order('apellido', { ascending: true }),
+            window.sbClient.from('asignaciones_roles').select('*').order('id', { ascending: true }),
+            window.sbClient.from('secciones').select('*').order('id', { ascending: true }),
+            window.sbClient.from('estudiantes').select('id, seccion_id'),
+            window.sbClient
+              .from('propuestas')
+              .select('id, estudiante_id, etapa_actual, estatus, ronda, propuesta_padre_id, a_destiempo')
+          ]);
 
         if (resPeriodos.error) {
           console.error('Error cargando períodos:', resPeriodos.error);
@@ -169,11 +354,19 @@ window.ModuloGobernanza = {
         if (resSecciones.error) {
           console.warn('No se pudieron cargar todas las secciones para gobernanza:', resSecciones.error);
         }
+        if (resEstudiantes.error) {
+          console.warn('No se pudieron cargar los estudiantes para estadísticas:', resEstudiantes.error);
+        }
+        if (resPropuestas.error) {
+          console.warn('No se pudieron cargar las propuestas para estadísticas:', resPropuestas.error);
+        }
 
         this.periodosAcademicos = resPeriodos.data || [];
         this.todosDocentes = resDocentes.data || [];
         this.todasAsignacionesRoles = resRoles.data || [];
         this.seccionesSubprograma = resSecciones.data || [];
+        this.todosEstudiantesGobernanza = resEstudiantes.data || [];
+        this.todasPropuestasGobernanza = resPropuestas.data || [];
 
         const periodoActivo = this.periodosAcademicos.find(p => p.activo) || this.periodosAcademicos[0] || null;
         if (!this.periodoSuperusuarioId && periodoActivo) {
@@ -181,6 +374,9 @@ window.ModuloGobernanza = {
         }
         if (!this.periodoSubprogramaId && periodoActivo) {
           this.periodoSubprogramaId = periodoActivo.id;
+        }
+        if (!this.periodoJefeProgramaId && periodoActivo) {
+          this.periodoJefeProgramaId = periodoActivo.id;
         }
 
         this.todosDocentes.forEach(doc => {
@@ -211,7 +407,6 @@ window.ModuloGobernanza = {
 
       this.creandoPeriodo = true;
       try {
-        // Desactivar cualquier otro período antes de crear uno nuevo activo
         const { error: errDesactivar } = await window.sbClient
           .from('periodos_academicos')
           .update({ activo: false })
@@ -241,6 +436,7 @@ window.ModuloGobernanza = {
         if (data?.id) {
           this.periodoSubprogramaId = data.id;
           this.periodoSuperusuarioId = data.id;
+          this.periodoJefeProgramaId = data.id;
         }
         if (this.usuarioAuth?.id && typeof this.cargarPerfilYContexto === 'function') {
           await this.cargarPerfilYContexto(this.usuarioAuth.id);
@@ -256,7 +452,6 @@ window.ModuloGobernanza = {
 
       if (!periodo?.id) return;
 
-      // Si el período ya está activo, no permitimos desactivarlo directamente sin activar otro
       if (periodo.activo) {
         this.errorDocente = `El período "${periodo.codigo}" ya está activo. Solo puede haber un período activo a la vez; para cambiarlo, activa otro período.`;
         return;
@@ -264,7 +459,6 @@ window.ModuloGobernanza = {
 
       this.actualizandoPeriodoId = periodo.id;
       try {
-        // 1. Desactivar todos los demás períodos
         const { error: errDesactivar } = await window.sbClient
           .from('periodos_academicos')
           .update({ activo: false })
@@ -277,7 +471,6 @@ window.ModuloGobernanza = {
           return;
         }
 
-        // 2. Activar únicamente el período seleccionado
         const { error: errActivar } = await window.sbClient
           .from('periodos_academicos')
           .update({ activo: true })
@@ -293,6 +486,7 @@ window.ModuloGobernanza = {
         await this.cargarDatosGobernanza();
         this.periodoSubprogramaId = periodo.id;
         this.periodoSuperusuarioId = periodo.id;
+        this.periodoJefeProgramaId = periodo.id;
 
         if (this.usuarioAuth?.id && typeof this.cargarPerfilYContexto === 'function') {
           await this.cargarPerfilYContexto(this.usuarioAuth.id);

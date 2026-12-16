@@ -1,57 +1,289 @@
-<div v-if="esJefePrograma" style="margin-top: 18px;">
+<div v-if="esJefePrograma" style="margin-top: 20px;">
   <hr class="divider" />
-  <div class="proposal-form-box" style="margin-bottom: 0;">
-    <h3 style="margin-bottom: 6px;">Panel de Supervisión — Jefe de Programa</h3>
-    <p class="subtitle">
-      Consulta los períodos académicos, las autoridades asignadas y el resumen de roles operativos del subprograma.
-    </p>
 
-    <p v-if="cargandoGobernanza" class="subtitle">Cargando información del programa...</p>
+  <div class="docente-header-bar">
+    <div>
+      <h3 style="margin: 0 0 4px 0; color: #0f3d6e;">Panel de Dirección y Estadísticas — Jefe de Programa</h3>
+      <p class="subtitle" style="margin: 0;">
+        Indicadores globales del programa, embudo de propuestas, cumplimiento de plazos y avance por sección.
+      </p>
+    </div>
 
-    <div v-else>
-      <div class="proposal-item" style="margin-bottom: 12px;">
-        <h4 style="margin-bottom: 8px;">Períodos académicos registrados</h4>
-        <div v-if="periodosAcademicos.length === 0" class="subtitle" style="margin-bottom: 0;">
-          No hay períodos académicos registrados.
-        </div>
-        <div v-else style="display: flex; flex-wrap: wrap; gap: 6px;">
-          <span
+    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+      <div v-if="periodosAcademicos.length > 0" style="min-width: 200px;">
+        <label for="selectPeriodoJefeProg" style="margin-bottom: 4px; font-size: 0.8rem;">Período a consultar</label>
+        <select
+          id="selectPeriodoJefeProg"
+          v-model="periodoJefeProgramaId"
+          class="form-control"
+          style="padding: 8px 10px; font-size: 0.88rem;"
+        >
+          <option
             v-for="per in periodosAcademicos"
-            :key="'jp_' + per.id"
-            class="role-tag"
-            :class="per.activo ? 'badge-aprobado' : 'badge-pendiente'"
-            style="margin-top: 0;"
+            :key="'jp_opt_' + per.id"
+            :value="per.id"
           >
-            {{ per.codigo }} — {{ per.activo ? 'Activo' : 'Inactivo' }}
-          </span>
+            {{ per.codigo }} {{ per.activo ? '(Activo)' : '(Inactivo)' }}
+          </option>
+        </select>
+      </div>
+
+      <button
+        type="button"
+        class="btn btn-secondary"
+        style="align-self: flex-end;"
+        :disabled="cargandoGobernanza"
+        @click="cargarDatosGobernanza"
+      >
+        {{ cargandoGobernanza ? 'Actualizando...' : 'Actualizar datos' }}
+      </button>
+    </div>
+  </div>
+
+  <p v-if="cargandoGobernanza" class="subtitle">Cargando estadísticas del programa...</p>
+
+  <div v-else style="display: grid; gap: 18px;">
+    <!-- BLOQUE 1: TARJETAS KPI PRINCIPALES -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px;">
+      <div class="seccion-card" style="gap: 6px; padding: 16px;">
+        <span class="subtitle" style="margin: 0; font-size: 0.82rem; font-weight: 600;">Secciones del período</span>
+        <strong style="font-size: 1.75rem; color: #0f3d6e; line-height: 1.15;">
+          {{ estadisticasJefePrograma.totalSecciones }}
+        </strong>
+        <span class="subtitle" style="margin: 0; font-size: 0.8rem;">
+          {{ estadisticasJefePrograma.conteoCargos.docente_proyecto_grado }} docente(s) de Proyecto de Grado
+        </span>
+      </div>
+
+      <div class="seccion-card" style="gap: 6px; padding: 16px;">
+        <span class="subtitle" style="margin: 0; font-size: 0.82rem; font-weight: 600;">Estudiantes inscritos</span>
+        <strong style="font-size: 1.75rem; color: #0284c7; line-height: 1.15;">
+          {{ estadisticasJefePrograma.totalEstudiantes }}
+        </strong>
+        <span class="subtitle" style="margin: 0; font-size: 0.8rem;">
+          Distribuidos en {{ estadisticasJefePrograma.totalSecciones }} sección(es)
+        </span>
+      </div>
+
+      <div class="seccion-card" style="gap: 6px; padding: 16px;">
+        <span class="subtitle" style="margin: 0; font-size: 0.82rem; font-weight: 600;">Propuestas registradas</span>
+        <strong style="font-size: 1.75rem; color: #0f766e; line-height: 1.15;">
+          {{ estadisticasJefePrograma.totalPropuestas }}
+        </strong>
+        <span class="subtitle" style="margin: 0; font-size: 0.8rem;">
+          {{ estadisticasJefePrograma.propuestasPrincipales }} principales · {{ estadisticasJefePrograma.propuestasModificadas }} modificadas
+        </span>
+      </div>
+
+      <div class="seccion-card" style="gap: 6px; padding: 16px;">
+        <span class="subtitle" style="margin: 0; font-size: 0.82rem; font-weight: 600;">Docentes activos en período</span>
+        <strong style="font-size: 1.75rem; color: #1e293b; line-height: 1.15;">
+          {{ estadisticasJefePrograma.docentesConCargoCount }} / {{ estadisticasJefePrograma.totalDocentesRegistrados }}
+        </strong>
+        <span class="subtitle" style="margin: 0; font-size: 0.8rem;">
+          {{ estadisticasJefePrograma.docentesSinCargoCount }} sin rol asignado aún
+        </span>
+      </div>
+    </div>
+
+    <!-- BLOQUE 2: EMBUDO POR ETAPA Y DICTÁMENES -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;">
+      <!-- Embudo por etapa -->
+      <div class="panel-box-modern" style="margin-bottom: 0;">
+        <div class="docente-section-heading" style="margin-bottom: 10px;">
+          <h4 style="margin: 0; color: #0f3d6e;">Distribución por etapa del flujo</h4>
+          <span class="badge">{{ estadisticasJefePrograma.totalPropuestas }} total</span>
+        </div>
+
+        <div style="display: grid; gap: 12px;">
+          <div>
+            <div style="display: flex; justify-content: space-between; font-size: 0.86rem; margin-bottom: 4px;">
+              <span>Primer filtro (Docente de sección)</span>
+              <strong>{{ estadisticasJefePrograma.etapas.primer_filtro }} ({{ estadisticasJefePrograma.etapas.pctPrimerFiltro }}%)</strong>
+            </div>
+            <div style="height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden;">
+              <div :style="{ width: estadisticasJefePrograma.etapas.pctPrimerFiltro + '%', height: '100%', background: '#0284c7' }"></div>
+            </div>
+          </div>
+
+          <div>
+            <div style="display: flex; justify-content: space-between; font-size: 0.86rem; margin-bottom: 4px;">
+              <span>Segundo filtro (Comisión / Jurado)</span>
+              <strong>{{ estadisticasJefePrograma.etapas.segundo_filtro }} ({{ estadisticasJefePrograma.etapas.pctSegundoFiltro }}%)</strong>
+            </div>
+            <div style="height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden;">
+              <div :style="{ width: estadisticasJefePrograma.etapas.pctSegundoFiltro + '%', height: '100%', background: '#f59e0b' }"></div>
+            </div>
+          </div>
+
+          <div>
+            <div style="display: flex; justify-content: space-between; font-size: 0.86rem; margin-bottom: 4px;">
+              <span>Defensa presencial</span>
+              <strong>{{ estadisticasJefePrograma.etapas.defensa_presencial }} ({{ estadisticasJefePrograma.etapas.pctDefensa }}%)</strong>
+            </div>
+            <div style="height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden;">
+              <div :style="{ width: estadisticasJefePrograma.etapas.pctDefensa + '%', height: '100%', background: '#0f766e' }"></div>
+            </div>
+          </div>
+
+          <div>
+            <div style="display: flex; justify-content: space-between; font-size: 0.86rem; margin-bottom: 4px;">
+              <span>Evaluación finalizada</span>
+              <strong>{{ estadisticasJefePrograma.etapas.finalizado }} ({{ estadisticasJefePrograma.etapas.pctFinalizado }}%)</strong>
+            </div>
+            <div style="height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden;">
+              <div :style="{ width: estadisticasJefePrograma.etapas.pctFinalizado + '%', height: '100%', background: '#0f3d6e' }"></div>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div class="proposal-item" style="margin-bottom: 0;">
-        <h4 style="margin-bottom: 8px;">Docentes y cargos en el período</h4>
+      <!-- Resultados y cumplimiento de plazos -->
+      <div class="panel-box-modern" style="margin-bottom: 0;">
+        <div class="docente-section-heading" style="margin-bottom: 10px;">
+          <h4 style="margin: 0; color: #0f3d6e;">Dictámenes y cumplimiento de plazos</h4>
+          <span class="badge badge-aprobado">Tasa aprobación: {{ estadisticasJefePrograma.estatus.tasaAprobacionGlobal }}%</span>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px;">
+          <div style="background: #ffffff; border: 1px solid #bbf7d0; border-radius: 10px; padding: 10px 12px;">
+            <span class="subtitle" style="margin: 0; font-size: 0.8rem;">Aprobadas</span>
+            <strong style="display: block; font-size: 1.25rem; color: #166534;">
+              {{ estadisticasJefePrograma.estatus.aprobado }}
+              <span style="font-size: 0.82rem; font-weight: 600;">({{ estadisticasJefePrograma.estatus.pctAprobado }}%)</span>
+            </strong>
+          </div>
+
+          <div style="background: #ffffff; border: 1px solid #bae6fd; border-radius: 10px; padding: 10px 12px;">
+            <span class="subtitle" style="margin: 0; font-size: 0.8rem;">Con modificación</span>
+            <strong style="display: block; font-size: 1.25rem; color: #075985;">
+              {{ estadisticasJefePrograma.estatus.aprobado_con_modificacion }}
+              <span style="font-size: 0.82rem; font-weight: 600;">({{ estadisticasJefePrograma.estatus.pctModificacion }}%)</span>
+            </strong>
+          </div>
+
+          <div style="background: #ffffff; border: 1px solid #fde68a; border-radius: 10px; padding: 10px 12px;">
+            <span class="subtitle" style="margin: 0; font-size: 0.8rem;">Pendientes</span>
+            <strong style="display: block; font-size: 1.25rem; color: #92400e;">
+              {{ estadisticasJefePrograma.estatus.pendiente }}
+              <span style="font-size: 0.82rem; font-weight: 600;">({{ estadisticasJefePrograma.estatus.pctPendiente }}%)</span>
+            </strong>
+          </div>
+
+          <div style="background: #ffffff; border: 1px solid #fecaca; border-radius: 10px; padding: 10px 12px;">
+            <span class="subtitle" style="margin: 0; font-size: 0.8rem;">Rechazadas</span>
+            <strong style="display: block; font-size: 1.25rem; color: #991b1b;">
+              {{ estadisticasJefePrograma.estatus.rechazado }}
+              <span style="font-size: 0.82rem; font-weight: 600;">({{ estadisticasJefePrograma.estatus.pctRechazado }}%)</span>
+            </strong>
+          </div>
+        </div>
+
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; font-size: 0.85rem;">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+            <span>Entregas a tiempo:</span>
+            <strong style="color: #166534;">{{ estadisticasJefePrograma.plazos.aTiempo }} ({{ estadisticasJefePrograma.plazos.pctATiempo }}%)</strong>
+          </div>
+          <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+            <span>Entregas a destiempo:</span>
+            <strong style="color: #b45309;">{{ estadisticasJefePrograma.plazos.aDestiempo }} ({{ estadisticasJefePrograma.plazos.pctADestiempo }}%)</strong>
+          </div>
+          <div style="display: flex; justify-content: space-between;">
+            <span>En defensa presencial:</span>
+            <strong style="color: #0f3d6e;">
+              {{ estadisticasJefePrograma.defensa.total }} ({{ estadisticasJefePrograma.defensa.resueltas }} resueltas · {{ estadisticasJefePrograma.defensa.pendientes }} pendientes)
+            </strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BLOQUE 3: AVANCE POR SECCIÓN -->
+    <div class="panel-box-modern" style="margin-bottom: 0;">
+      <div class="docente-section-heading" style="margin-bottom: 10px;">
+        <h4 style="margin: 0; color: #0f3d6e;">Rendimiento y avance por sección</h4>
+        <span class="badge">{{ estadisticasJefePrograma.resumenSecciones.length }} {{ estadisticasJefePrograma.resumenSecciones.length === 1 ? 'sección' : 'secciones' }}</span>
+      </div>
+
+      <div v-if="estadisticasJefePrograma.resumenSecciones.length === 0" class="subtitle" style="margin-bottom: 0;">
+        No hay secciones registradas en el período seleccionado.
+      </div>
+
+      <div v-else class="secciones-grid" style="margin-bottom: 0;">
         <div
-          v-for="doc in todosDocentes"
-          :key="'jp_doc_' + doc.id"
-          style="padding: 8px 0; border-bottom: 1px solid #e2e8f0;"
+          v-for="sec in estadisticasJefePrograma.resumenSecciones"
+          :key="'jp_sec_' + sec.id"
+          class="seccion-card"
+          style="padding: 15px; gap: 10px;"
         >
+          <div class="seccion-card-top">
+            <div>
+              <h4 style="margin: 0; color: #0f3d6e;">Sección {{ sec.codigo_seccion }}</h4>
+              <span class="subtitle" style="margin: 0; font-size: 0.82rem;">Docente: {{ sec.docenteNombre }}</span>
+            </div>
+            <span class="badge badge-aprobado">{{ sec.tasaAprobacion }}% aprob.</span>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; text-align: center; background: #f8fafc; padding: 8px; border-radius: 8px; border: 1px solid #e2e8f0;">
+            <div>
+              <span style="display: block; font-size: 0.75rem; color: #64748b;">Alumnos</span>
+              <strong style="font-size: 1rem; color: #0f172a;">{{ sec.totalEstudiantes }}</strong>
+            </div>
+            <div>
+              <span style="display: block; font-size: 0.75rem; color: #64748b;">Propuestas</span>
+              <strong style="font-size: 1rem; color: #0f3d6e;">{{ sec.totalPropuestas }}</strong>
+            </div>
+            <div>
+              <span style="display: block; font-size: 0.75rem; color: #64748b;">En defensa</span>
+              <strong style="font-size: 1rem; color: #0f766e;">{{ sec.enDefensa }}</strong>
+            </div>
+          </div>
+
+          <div style="display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.78rem;">
+            <span class="badge badge-aprobado">Aprobadas: {{ sec.aprobadas }}</span>
+            <span class="badge badge-modificacion">Con mod.: {{ sec.conModificacion }}</span>
+            <span class="badge badge-pendiente">Pendientes: {{ sec.pendientes }}</span>
+            <span class="badge badge-rechazado">Rechazadas: {{ sec.rechazadas }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BLOQUE 4: RESUMEN DE CARGOS Y DOCENTES DEL PERÍODO -->
+    <div class="panel-box-modern" style="margin-bottom: 0;">
+      <div class="docente-section-heading" style="margin-bottom: 10px;">
+        <h4 style="margin: 0; color: #0f3d6e;">Distribución de cargos y personal docente</h4>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+          <span class="badge">Jefe Subprograma: {{ estadisticasJefePrograma.conteoCargos.jefe_subprograma }}</span>
+          <span class="badge">Doc. Proyecto Grado: {{ estadisticasJefePrograma.conteoCargos.docente_proyecto_grado }}</span>
+          <span class="badge">Comisión / Jurado: {{ estadisticasJefePrograma.conteoCargos.comision_jurado }}</span>
+        </div>
+      </div>
+
+      <div
+        v-for="doc in todosDocentes"
+        :key="'jp_doc_' + doc.id"
+        style="padding: 10px 0; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;"
+      >
+        <div>
           <strong>{{ doc.nombre }} {{ doc.apellido }}</strong>
           <span style="font-size: 0.82rem; color: #64748b; margin-left: 6px;">(C.I. {{ doc.cedula }})</span>
-          <div style="margin-top: 4px; display: flex; flex-wrap: wrap; gap: 6px;">
-            <span
-              v-for="asig in obtenerRolesDeDocenteEnPeriodo(doc.id, periodoSubprogramaId || periodoSuperusuarioId)"
-              :key="'jp_asig_' + asig.id"
-              class="role-tag"
-              style="margin-top: 0;"
-            >
-              {{ textoCargo(asig.cargo) }}
-            </span>
-            <span
-              v-if="obtenerRolesDeDocenteEnPeriodo(doc.id, periodoSubprogramaId || periodoSuperusuarioId).length === 0"
-              style="font-size: 0.82rem; color: #64748b;"
-            >
-              Sin cargos asignados en este período.
-            </span>
-          </div>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+          <span
+            v-for="asig in obtenerRolesDeDocenteEnPeriodo(doc.id, periodoConsultaJefeProgramaId)"
+            :key="'jp_asig_' + asig.id"
+            class="role-tag"
+            style="margin-top: 0;"
+          >
+            {{ textoCargo(asig.cargo) }}
+          </span>
+          <span
+            v-if="obtenerRolesDeDocenteEnPeriodo(doc.id, periodoConsultaJefeProgramaId).length === 0"
+            style="font-size: 0.82rem; color: #64748b;"
+          >
+            Sin cargos asignados en este período
+          </span>
         </div>
       </div>
     </div>
