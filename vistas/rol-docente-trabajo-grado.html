@@ -1,0 +1,83 @@
+<div v-if="esDocenteTrabajoGrado" style="margin-top: 20px;">
+  <hr class="divider" />
+
+  <div class="docente-header-bar">
+    <div>
+      <h3 style="margin: 0 0 4px 0; color: #0f3d6e;">Propuestas Aprobadas en Defensa Presencial</h3>
+      <p class="subtitle" style="margin: 0;">
+        Selecciona un estudiante para ver sus propuestas aprobadas en defensa presencial (todas las secciones).
+      </p>
+    </div>
+
+    <span class="badge badge-aprobado">
+      {{ estudiantesTrabajoGrado.length }} {{ estudiantesTrabajoGrado.length === 1 ? 'estudiante' : 'estudiantes' }}
+    </span>
+  </div>
+
+  <p v-if="cargandoTrabajoGrado" class="subtitle">Cargando propuestas aprobadas en defensa presencial...</p>
+
+  <div v-else-if="estudiantesTrabajoGrado.length === 0" class="panel-box-modern" style="margin-bottom: 0;">
+    <p class="subtitle" style="margin-bottom: 0;">
+      No hay estudiantes con propuestas aprobadas en defensa presencial por el momento.
+    </p>
+  </div>
+
+  <div v-else style="display: grid; gap: 12px;">
+    <div
+      v-for="est in estudiantesTrabajoGrado"
+      :key="'dtg_' + est.estudiante_id"
+      style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px 16px;"
+    >
+      <div
+        style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; cursor: pointer;"
+        @click="seleccionarEstudianteTrabajoGrado(est.estudiante_id)"
+      >
+        <div>
+          <strong style="font-size: 1rem; color: #0f172a;">{{ est.nombreCompleto }}</strong>
+          <span class="subtitle" style="margin: 0 0 0 0.4rem; font-size: 0.84rem;">
+            C.I. {{ est.cedula || 'S/N' }}
+            <span v-if="est.codigoSeccion"> · Sección {{ est.codigoSeccion }}</span>
+          </span>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span class="badge badge-aprobado">
+            {{ est.propuestas.length }} {{ est.propuestas.length === 1 ? 'propuesta aprobada' : 'propuestas aprobadas' }}
+          </span>
+          <button type="button" class="btn btn-secondary" style="font-size: 0.82rem; padding: 6px 12px;">
+            {{ estudianteTrabajoGradoSeleccionadoId === est.estudiante_id ? 'Ocultar' : 'Ver propuestas' }}
+          </button>
+        </div>
+      </div>
+
+      <div
+        v-if="estudianteTrabajoGradoSeleccionadoId === est.estudiante_id"
+        style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #e2e8f0; display: grid; gap: 10px;"
+      >
+        <div
+          v-for="prop in est.propuestas"
+          :key="'dtg_prop_' + prop.id"
+          style="padding: 12px 14px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px;"
+        >
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap;">
+            <div>
+              <strong>Propuesta {{ prop.numero_propuesta }} · {{ prop.titulo }}</strong>
+              <div class="subtitle" style="margin: 3px 0 0 0; font-size: 0.82rem;">
+                Ronda {{ prop.ronda || 1 }} · Defensa presencial
+              </div>
+            </div>
+            <span class="badge badge-aprobado">Aprobada</span>
+          </div>
+
+          <p v-if="prop.descripcion" style="margin: 8px 0 0 0; font-size: 0.9rem; color: #334155;">
+            {{ prop.descripcion }}
+          </p>
+
+          <p v-if="prop.observacion_comision" style="margin: 8px 0 0 0; font-size: 0.84rem; color: #0f3d6e; background: #f0f9ff; padding: 8px 10px; border-radius: 8px;">
+            <strong>Observación de comisión:</strong> {{ prop.observacion_comision }}
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

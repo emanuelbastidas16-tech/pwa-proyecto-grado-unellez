@@ -633,7 +633,9 @@ createApp({
                 this.iniciarSincronizacionDefensa();
               }
             }
-
+            if (this.esDocenteTrabajoGrado && typeof this.cargarPropuestasAprobadasTrabajoGrado === 'function') {
+              await this.cargarPropuestasAprobadasTrabajoGrado();
+            }
             return;
           }
 
