@@ -5,6 +5,9 @@ const utils = window.AppUtils || {};
 const modGobernanza = window.ModuloGobernanza || {};
 const modEstudiante = window.ModuloEstudiante || {};
 const modDocente = window.ModuloDocente || {};
+const modDocentePG = window.ModuloDocentePG || {};
+const modComision = window.ModuloComision || {};
+const modTrabajoGrado = window.ModuloTrabajoGrado || {};
 const modDefensa = window.ModuloDefensa || {};
 
 function fusionarObjetos(...objetos) {
@@ -61,6 +64,9 @@ createApp({
       typeof modGobernanza.data === 'function' ? modGobernanza.data() : {},
       typeof modEstudiante.data === 'function' ? modEstudiante.data() : {},
       typeof modDocente.data === 'function' ? modDocente.data() : {},
+      typeof modDocentePG.data === 'function' ? modDocentePG.data() : {},
+      typeof modComision.data === 'function' ? modComision.data() : {},
+      typeof modTrabajoGrado.data === 'function' ? modTrabajoGrado.data() : {},
       typeof modDefensa.data === 'function' ? modDefensa.data() : {}
     );
   },
@@ -80,6 +86,9 @@ createApp({
     modGobernanza.computed,
     modEstudiante.computed,
     modDocente.computed,
+    modDocentePG.computed,
+    modComision.computed,
+    modTrabajoGrado.computed,
     modDefensa.computed
   ),
 
@@ -680,6 +689,9 @@ createApp({
     modGobernanza.methods,
     modEstudiante.methods,
     modDocente.methods,
+    modDocentePG.methods,
+    modComision.methods,
+    modTrabajoGrado.methods,
     modDefensa.methods
   )
 }).mount('#app');

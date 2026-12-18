@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pwa-pg-unellez-v16';
+const CACHE_NAME = 'pwa-pg-unellez-v17';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -13,6 +13,9 @@ const ASSETS_TO_CACHE = [
   './js/modulo-gobernanza.js',
   './js/modulo-estudiante.js',
   './js/modulo-docente.js',
+  './js/modulo-docente-pg.js',
+  './js/modulo-comision.js',
+  './js/modulo-trabajo-grado.js',
   './js/generador-acta-defensa.js',
   './js/modulo-defensa.js',
   './vistas/acceso.html',
