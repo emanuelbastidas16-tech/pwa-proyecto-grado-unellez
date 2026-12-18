@@ -68,6 +68,15 @@ window.ModuloDocente = {
 
       return rolesVigentes.some(r => r.cargo === 'docente_trabajo_grado');
     },
+    periodoAcademicoVisible() {
+      if (typeof this.periodoActivoCodigo === 'string' && this.periodoActivoCodigo.trim()) {
+        return this.periodoActivoCodigo.trim();
+      }
+      if (this.periodoActivoId !== null && this.periodoActivoId !== undefined) {
+        return this.obtenerNombrePeriodoPorId(this.periodoActivoId);
+      }
+      return 'Vigente';
+    },
     seccionSeleccionadaObj() {
       if (!this.seccionSeleccionadaId) return null;
       return this.seccionesDocente.find(s => Number(s.id) === Number(this.seccionSeleccionadaId)) || null;
@@ -129,7 +138,59 @@ window.ModuloDocente = {
     }
   },
 
+  watch: {
+    seccionesDocente: {
+      handler(nuevasSecciones) {
+        if (!Array.isArray(nuevasSecciones) || nuevasSecciones.length === 0) {
+          this.estudiantesHistorialDocente = [];
+          return;
+        }
+        this.cargarHistorialTodosEstudiantesDocente({ silencioso: true });
+      },
+      immediate: true
+    }
+  },
+
   methods: {
+    obtenerNombrePeriodoPorId(periodoId) {
+      if (periodoId === null || periodoId === undefined || periodoId === '') {
+        return '';
+      }
+
+      const colecciones = [
+        this.periodosAcademicos,
+        this.periodos,
+        this.listaPeriodos
+      ].filter(Array.isArray);
+
+      for (const lista of colecciones) {
+        const encontrado = lista.find(p => Number(p?.id) === Number(periodoId));
+        if (encontrado) {
+          const etiqueta =
+            encontrado.nombre ||
+            encontrado.codigo ||
+            encontrado.periodo ||
+            encontrado.etiqueta ||
+            encontrado.descripcion;
+          if (etiqueta && String(etiqueta).trim()) {
+            return String(etiqueta).trim();
+          }
+        }
+      }
+
+      return `ID ${periodoId}`;
+    },
+
+    obtenerInicialesEstudiante(nombreCompleto = '') {
+      const partes = String(nombreCompleto || '')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+      if (partes.length === 0) return 'ES';
+      if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+      return `${partes[0][0] || ''}${partes[partes.length - 1][0] || ''}`.toUpperCase();
+    },
+
     limpiarContextoDocente() {
       this.seccionesDocente = [];
       this.fechasLimiteEdicion = {};
@@ -158,10 +219,12 @@ window.ModuloDocente = {
       this.estudiantesTrabajoGrado = [];
       this.estudianteTrabajoGradoSeleccionadoId = null;
     },
+
     seleccionarEstudianteTrabajoGrado(estudianteId) {
       this.estudianteTrabajoGradoSeleccionadoId =
         this.estudianteTrabajoGradoSeleccionadoId === estudianteId ? null : estudianteId;
     },
+
     obtenerVotosComisionParaDocente(propuestaId) {
       if (!this.esDocenteDeSeccion) return [];
       return this.votosPorPropuestaDocente[propuestaId] || [];
@@ -490,14 +553,18 @@ window.ModuloDocente = {
       this.votosPorPropuestaDocente = agrupados;
     },
 
-    async cargarHistorialTodosEstudiantesDocente() {
+    async cargarHistorialTodosEstudiantesDocente(opciones = {}) {
+      const silencioso = Boolean(opciones?.silencioso);
+
       if (!this.seccionesDocente.length) {
         this.estudiantesHistorialDocente = [];
         return;
       }
 
-      this.cargandoHistorialDocente = true;
-      this.errorDocente = '';
+      if (!silencioso) {
+        this.cargandoHistorialDocente = true;
+        this.errorDocente = '';
+      }
 
       try {
         const mapaSecciones = {};
@@ -515,7 +582,9 @@ window.ModuloDocente = {
 
         if (errEst) {
           console.error('Error consultando estudiantes para historial:', errEst);
-          this.errorDocente = 'No se pudo cargar la lista de estudiantes para el historial.';
+          if (!silencioso) {
+            this.errorDocente = 'No se pudo cargar la lista de estudiantes para el historial.';
+          }
           return;
         }
 
@@ -534,7 +603,9 @@ window.ModuloDocente = {
 
         if (errProp) {
           console.error('Error consultando propuestas para historial:', errProp);
-          this.errorDocente = 'No se pudo cargar el historial de propuestas.';
+          if (!silencioso) {
+            this.errorDocente = 'No se pudo cargar el historial de propuestas.';
+          }
           return;
         }
 
@@ -559,7 +630,9 @@ window.ModuloDocente = {
           }))
         }));
       } finally {
-        this.cargandoHistorialDocente = false;
+        if (!silencioso) {
+          this.cargandoHistorialDocente = false;
+        }
       }
     },
 
@@ -617,8 +690,8 @@ window.ModuloDocente = {
           .order('id', { ascending: true });
 
         if (errProp) {
-          console.error('Error consultando propuestas en primer filtro:', errProp);
-          this.errorDocente = 'No se pudieron cargar las propuestas en primer filtro.';
+          console.error('Error consultando propuestas en propuestas pendientes:', errProp);
+          this.errorDocente = 'No se pudieron cargar las propuestas pendientes.';
           return;
         }
 
@@ -689,7 +762,7 @@ window.ModuloDocente = {
           .eq('id', propuesta.id);
 
         if (error) {
-          console.error('Error evaluando propuesta en primer filtro:', error);
+          console.error('Error evaluando propuesta en propuestas pendientes:', error);
           this.errorDocente = `No se pudo actualizar la propuesta: ${error.message}`;
           return;
         }
@@ -704,9 +777,7 @@ window.ModuloDocente = {
         if (this.esDocenteComision) {
           await this.cargarPropuestasComision();
         }
-        if (this.mostrarHistorialDocente) {
-          await this.cargarHistorialTodosEstudiantesDocente();
-        }
+        await this.cargarHistorialTodosEstudiantesDocente({ silencioso: !this.mostrarHistorialDocente });
       } finally {
         this.evaluandoPropuestaId = null;
       }
