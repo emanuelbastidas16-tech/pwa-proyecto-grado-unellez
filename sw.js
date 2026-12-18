@@ -1,15 +1,20 @@
-const CACHE_NAME = 'pwa-pg-unellez-v13';
+const CACHE_NAME = 'pwa-pg-unellez-v16';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.json',
-  './css/estilos.css',
+  './css/tokens.css',
+  './css/layout.css',
+  './css/componentes.css',
+  './css/defensa-presencial.css',
   './js/app.js',
   './js/supabase.js',
   './js/utils.js',
   './js/modulo-gobernanza.js',
   './js/modulo-estudiante.js',
   './js/modulo-docente.js',
+  './js/generador-acta-defensa.js',
+  './js/modulo-defensa.js',
   './vistas/acceso.html',
   './vistas/docente.html',
   './vistas/estudiante.html',
@@ -17,6 +22,7 @@ const ASSETS_TO_CACHE = [
   './vistas/rol-jefe-programa.html',
   './vistas/rol-jefe-subprograma.html',
   './vistas/rol-docente-proyecto-grado.html',
+  './vistas/defensa-presencial-docente.html',
   './vistas/rol-comision-jurado.html',
   './vistas/rol-docente-trabajo-grado.html'
 ];

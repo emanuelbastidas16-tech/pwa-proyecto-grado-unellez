@@ -6,7 +6,10 @@
   <title>Sistema de Propuestas de Grado - UNELLEZ</title>
   <meta name="theme-color" content="#0f3d6e" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="css/estilos.css" />
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/componentes.css" />
+  <link rel="stylesheet" href="css/defensa-presencial.css" />
 </head>
 <body>
   <div id="app">
@@ -162,7 +165,11 @@
         { selector: '[data-rol="superusuario"]', url: './vistas/rol-superusuario.html' },
         { selector: '[data-rol="jefe_programa"]', url: './vistas/rol-jefe-programa.html' },
         { selector: '[data-rol="jefe_subprograma"]', url: './vistas/rol-jefe-subprograma.html' },
-        { selector: '[data-rol="docente_proyecto_grado"]', url: './vistas/rol-docente-proyecto-grado.html' },
+        {
+          selector: '[data-rol="docente_proyecto_grado"]',
+          url: './vistas/rol-docente-proyecto-grado.html',
+          parcialesAdicionales: ['./vistas/defensa-presencial-docente.html']
+        },
         { selector: '[data-rol="comision_jurado"]', url: './vistas/rol-comision-jurado.html' },
         { selector: '[data-rol="docente_trabajo_grado"]', url: './vistas/rol-docente-trabajo-grado.html' }
       ];
@@ -189,6 +196,24 @@
               const subResp = await fetch(sub.url);
               if (subResp.ok) {
                 subCont.innerHTML = await subResp.text();
+
+                if (Array.isArray(sub.parcialesAdicionales) && sub.parcialesAdicionales.length > 0) {
+                  const hostParciales = document.createElement('div');
+                  hostParciales.setAttribute('data-parciales-rol', sub.selector);
+                  subCont.insertAdjacentElement('afterend', hostParciales);
+
+                  for (const parcialUrl of sub.parcialesAdicionales) {
+                    const pResp = await fetch(parcialUrl);
+                    if (pResp.ok) {
+                      hostParciales.insertAdjacentHTML('beforeend', await pResp.text());
+                    } else {
+                      hostParciales.insertAdjacentHTML(
+                        'beforeend',
+                        `<div class="alert-error">No se pudo cargar ${parcialUrl}.</div>`
+                      );
+                    }
+                  }
+                }
               } else {
                 subCont.innerHTML = `<div class="alert-error">No se pudo cargar ${sub.url}.</div>`;
               }

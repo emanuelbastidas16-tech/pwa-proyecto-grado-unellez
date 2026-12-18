@@ -1,0 +1,46 @@
+/* ==========================================================================
+   TOKENS, VARIABLES Y RESET BASE — SISTEMA DE PROPUESTAS DE GRADO (UNELLEZ)
+   ========================================================================== */
+
+:root {
+  --color-primary: #0f3d6e;
+  --color-primary-hover: #164e87;
+  --color-accent: #1d4ed8;
+  --color-accent-soft: #eff6ff;
+  --color-accent-tint: #dbeafe;
+  --color-bg: #f1f5f9;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f8fafc;
+  --color-border: #cbd5e1;
+  --color-border-light: #e2e8f0;
+  --color-text: #0f172a;
+  --color-text-secondary: #334155;
+  --color-text-muted: #475569;
+  --color-danger: #dc2626;
+  --color-danger-hover: #b91c1c;
+  --color-success: #15803d;
+  --color-success-hover: #166534;
+  --shadow-card: 0 4px 14px rgba(15, 23, 42, 0.06);
+  --shadow-card-hover: 0 10px 24px rgba(15, 23, 42, 0.1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+.no-margin {
+  margin: 0;
+}
