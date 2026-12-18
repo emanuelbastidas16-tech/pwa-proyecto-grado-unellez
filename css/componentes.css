@@ -990,3 +990,121 @@ th {
 .guidance-banner-icon {
   flex-shrink: 0;
 }
+
+.proposal-detail-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.proposal-number-pill {
+  align-self: flex-start;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  background: var(--color-accent-soft);
+  border: 1px solid var(--color-accent-tint);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.proposal-title-text {
+  font-size: 0.98rem;
+  line-height: 1.35;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.proposal-textarea {
+  resize: vertical;
+  min-height: 76px;
+}
+
+.proposal-action-row {
+  margin-top: 10px;
+}
+
+@media (max-width: 640px) {
+  /* 1. Contenedor principal de borde a borde en móvil */
+  .drawer-card {
+    margin-left: -12px;
+    margin-right: -12px;
+    border-left: 0;
+    border-right: 0;
+    border-radius: 0;
+    padding: 12px;
+    box-shadow: none;
+  }
+
+  .drawer-card-header {
+    padding: 10px 12px;
+  }
+
+  .drawer-card-body {
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+
+  /* 2. Tarjeta del estudiante limpia y sin sombra */
+  .student-item-card {
+    padding: 10px 12px;
+    border-radius: 10px;
+    box-shadow: none;
+  }
+
+  .student-item-card:hover {
+    background: var(--color-surface);
+  }
+
+  .student-item-expanded {
+    margin-top: 8px;
+    padding-top: 8px;
+    gap: 12px;
+  }
+
+  /* 3. Propuesta aplanada (sin caja dentro de caja) */
+  .proposal-detail-card {
+    padding: 12px 2px 4px 2px;
+    background: transparent;
+    border: 0;
+    border-top: 2px solid var(--color-border-light);
+    border-radius: 0;
+  }
+
+  .proposal-detail-card:first-child {
+    border-top: 0;
+    padding-top: 2px;
+  }
+
+  .proposal-detail-head strong {
+    font-size: 1rem;
+    line-height: 1.35;
+    color: var(--color-text);
+  }
+
+  .proposal-detail-desc-spaced {
+    font-size: 0.92rem;
+    line-height: 1.55;
+    margin: 8px 0 12px 0;
+  }
+
+  .proposal-detail-card .form-control {
+    min-height: 88px;
+    font-size: 0.94rem;
+    line-height: 1.45;
+  }
+
+  .proposal-detail-card .action-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .proposal-detail-card .action-row .btn {
+    width: 100%;
+    min-height: 44px;
+  }
+}

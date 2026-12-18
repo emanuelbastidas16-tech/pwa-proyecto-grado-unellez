@@ -121,7 +121,7 @@
           class="pending-chip"
           :class="{ 'is-empty': contarEstudiantesSeccion(seccion.id) === 0 }"
         >
-          • {{ contarEstudiantesSeccion(seccion.id) }}
+          {{ contarEstudiantesSeccion(seccion.id) }}
           {{ contarEstudiantesSeccion(seccion.id) === 1 ? 'pendiente' : 'pendientes' }}
         </span>
       </div>
@@ -342,25 +342,28 @@
               class="proposal-detail-card"
             >
               <div class="proposal-detail-head">
-                <strong>Propuesta {{ prop.numero_propuesta }} · {{ prop.titulo }}</strong>
+                <div class="proposal-detail-title-wrap">
+                  <span class="proposal-number-pill">Propuesta {{ prop.numero_propuesta }}</span>
+                  <strong class="proposal-title-text">{{ prop.titulo }}</strong>
+                </div>
                 <span v-if="prop.a_destiempo" class="badge badge-rechazado">A destiempo</span>
               </div>
 
               <p class="proposal-detail-desc-spaced">
-                {{ prop.descripcion }}
+                {{ prop.descripcion || 'Sin descripción registrada.' }}
               </p>
 
               <div class="field proposal-field-spaced">
                 <label class="proposal-label-sm">Observación (obligatoria solo si rechazas)</label>
                 <textarea
                   v-model="observacionesDocente[prop.id]"
-                  rows="2"
-                  class="form-control"
+                  rows="3"
+                  class="form-control proposal-textarea"
                   placeholder="Indica el motivo si vas a rechazar esta propuesta..."
                 ></textarea>
               </div>
 
-              <div class="action-row">
+              <div class="action-row proposal-action-row">
                 <button
                   type="button"
                   class="btn btn-success"
