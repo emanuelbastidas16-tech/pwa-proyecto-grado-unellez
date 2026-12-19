@@ -846,6 +846,41 @@ th {
   gap: 6px;
 }
 
+.proposal-detail-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.proposal-number-pill {
+  align-self: flex-start;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  background: var(--color-accent-soft);
+  border: 1px solid var(--color-accent-tint);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.proposal-title-text {
+  font-size: 0.98rem;
+  line-height: 1.35;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.proposal-textarea {
+  resize: vertical;
+  min-height: 76px;
+}
+
+.proposal-action-row {
+  margin-top: 10px;
+}
+
 .proposal-detail-sub {
   font-size: 0.8rem;
   margin: 2px 0 0 0;
@@ -990,52 +1025,32 @@ th {
 .guidance-banner-icon {
   flex-shrink: 0;
 }
-
-.proposal-detail-title-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  flex: 1 1 240px;
+.proposal-detail-desc,
+.proposal-detail-desc-spaced {
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
 }
 
-.proposal-number-pill {
-  align-self: flex-start;
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--color-primary);
-  background: var(--color-accent-soft);
-  border: 1px solid var(--color-accent-tint);
-  border-radius: 999px;
-  padding: 2px 8px;
-}
-
+/* Opcional: solo si quieres forzar también el título a justificado completo */
 .proposal-title-text {
-  font-size: 0.98rem;
-  line-height: 1.35;
-  color: var(--color-text);
-  overflow-wrap: anywhere;
+  text-align: justify;
+  text-justify: inter-word;
 }
-
-.proposal-textarea {
-  resize: vertical;
-  min-height: 76px;
-}
-
-.proposal-action-row {
-  margin-top: 10px;
-}
-
 @media (max-width: 640px) {
-  /* 1. Contenedor principal de borde a borde en móvil */
-  .drawer-card {
+  /* Contenedores de borde a borde sin bordes laterales grises */
+  .drawer-card,
+  .student-item-card {
     margin-left: -12px;
     margin-right: -12px;
     border-left: 0;
     border-right: 0;
     border-radius: 0;
-    padding: 12px;
     box-shadow: none;
+  }
+
+  .drawer-card {
+    padding: 12px;
   }
 
   .drawer-card-header {
@@ -1047,11 +1062,10 @@ th {
     padding-top: 8px;
   }
 
-  /* 2. Tarjeta del estudiante limpia y sin sombra */
   .student-item-card {
-    padding: 10px 12px;
-    border-radius: 10px;
-    box-shadow: none;
+    border-top: 1px solid var(--color-border-light);
+    border-bottom: 1px solid var(--color-border-light);
+    padding: 12px;
   }
 
   .student-item-card:hover {
@@ -1064,7 +1078,7 @@ th {
     gap: 12px;
   }
 
-  /* 3. Propuesta aplanada (sin caja dentro de caja) */
+  /* Propuestas aplanadas y acciones táctiles */
   .proposal-detail-card {
     padding: 12px 2px 4px 2px;
     background: transparent;
