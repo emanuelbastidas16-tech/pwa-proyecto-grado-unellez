@@ -112,6 +112,25 @@ createApp({
         this.enLinea = navigator.onLine;
       },
 
+      desplazarHaciaSeccion(refName, offsetExtra = 14) {
+        this.$nextTick(() => {
+          requestAnimationFrame(() => {
+            const rawRef = this.$refs?.[refName];
+            const el = Array.isArray(rawRef) ? rawRef[0] : rawRef;
+            if (!el || typeof el.getBoundingClientRect !== 'function') return;
+
+            const header = document.querySelector('.app-header');
+            const headerHeight = header ? header.getBoundingClientRect().height : 0;
+            const top = el.getBoundingClientRect().top + window.scrollY - headerHeight - offsetExtra;
+
+            window.scrollTo({
+              top: Math.max(0, top),
+              behavior: 'smooth'
+            });
+          });
+        });
+      },
+
       cambiarModoAcceso(modo) {
         this.modoAcceso = modo;
         this.errorAuth = '';

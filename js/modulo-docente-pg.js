@@ -164,6 +164,9 @@ window.ModuloDocentePG = {
         this.seccionSeleccionadaId = seccionId;
         this.estudianteSeleccionadoId = null;
         this.editandoFechaSeccionId = null;
+        if (typeof this.desplazarHaciaSeccion === 'function') {
+          this.desplazarHaciaSeccion('panelPropuestasPendientes');
+        }
       }
     },
 
@@ -191,6 +194,9 @@ window.ModuloDocentePG = {
         this.votosDefensaAbiertosPropuesta = {};
       }
       await this.cargarHistorialTodosEstudiantesDocente();
+      if (typeof this.desplazarHaciaSeccion === 'function') {
+        this.desplazarHaciaSeccion('panelHistorialAlumno');
+      }
     },
 
     seleccionarEstudianteHistorial(estudianteId) {
