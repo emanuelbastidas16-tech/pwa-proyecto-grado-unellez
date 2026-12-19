@@ -938,8 +938,6 @@ th {
   gap: 10px;
 }
 
-/* Tarjeta de estudiante limpia y con acento al expandirse */
-/* Tarjeta de estudiante con contraste suave y legible */
 /* Tarjeta de estudiante con fondo y borde completo más marcados */
 .student-item-card {
   background: linear-gradient(135deg, #e0f2fe 0%, var(--color-accent-tint) 100%);
@@ -1067,6 +1065,12 @@ th {
   gap: 8px;
 }
 
+.history-proposal-head {
+  align-items: center;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
 .proposal-detail-title-wrap {
   display: flex;
   flex-direction: column;
@@ -1124,6 +1128,15 @@ th {
   line-height: 1.58;
 }
 
+.history-proposal-desc {
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+  border: 1px solid #93c5fd;
+  border-left: 3px solid var(--color-accent);
+  font-size: 0.88rem;
+  line-height: 1.54;
+  color: var(--color-text);
+}
+
 .proposal-detail-desc-spaced {
   margin: 10px 0 12px 0;
   font-size: 0.9rem;
@@ -1174,47 +1187,110 @@ th {
   color: #7f1d1d;
   background: #fef2f2;
   border: 1px solid #fecaca;
-  padding: 7px 10px;
+  border-left: 3px solid var(--color-danger);
+  padding: 8px 12px;
   border-radius: 8px;
 }
 
 .obs-box-committee {
   margin: 8px 0 0 0;
   font-size: 0.82rem;
-  color: var(--color-primary);
-  background: var(--color-accent-soft);
-  border: 1px solid #bfdbfe;
-  padding: 7px 10px;
+  color: #0c4a6e;
+  background: #e0f2fe;
+  border: 1px solid #7dd3fc;
+  border-left: 3px solid #0284c7;
+  padding: 8px 12px;
   border-radius: 8px;
+}
+
+.history-votes-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.history-vote-btn {
+  min-height: 36px;
+  border-radius: 9px;
+  font-weight: 700;
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  color: #78350f;
+}
+
+.history-vote-btn:hover:not(:disabled),
+.history-vote-btn:focus-visible {
+  background: #fde68a;
+  border-color: #d97706;
+  color: #451a03;
+  box-shadow: 0 4px 10px rgba(217, 119, 6, 0.16);
+  outline: none;
+}
+
+.history-vote-btn.is-open {
+  background: #fcd34d;
+  border-color: #b45309;
+  color: #451a03;
+  box-shadow: inset 0 0 0 1px rgba(120, 53, 15, 0.25);
+}
+
+.history-vote-btn-defense {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #ffffff;
+}
+
+.history-vote-btn-defense:hover:not(:disabled),
+.history-vote-btn-defense:focus-visible {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: #ffffff;
+}
+
+.history-vote-btn-defense.is-open {
+  background: #1e3a8a;
+  border-color: #1e3a8a;
+  color: #ffffff;
+}
+
+.votes-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
 }
 
 .votes-drawer-committee {
-  margin-top: 8px;
-  padding: 10px 12px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
 }
 
 .votes-drawer-title-committee {
-  margin: 0 0 6px 0;
+  margin: 0;
   font-weight: 700;
-  font-size: 0.84rem;
+  font-size: 0.85rem;
   color: var(--color-text);
 }
 
 .votes-drawer-defense {
-  margin-top: 8px;
-  padding: 10px 12px;
+  margin-top: 10px;
+  padding: 12px 14px;
   background: var(--color-accent-soft);
   border: 1px solid #93c5fd;
-  border-radius: 8px;
+  border-left: 3px solid var(--color-accent);
+  border-radius: 10px;
 }
 
 .votes-drawer-title-defense {
-  margin: 0 0 6px 0;
+  margin: 0;
   font-weight: 700;
-  font-size: 0.84rem;
+  font-size: 0.85rem;
   color: var(--color-primary);
 }
 
@@ -1228,23 +1304,29 @@ th {
   padding: 0;
   margin: 0;
   display: grid;
-  gap: 6px;
+  gap: 8px;
 }
 
-.vote-row-committee {
-  padding: 7px 10px;
-  background: var(--color-surface-subtle);
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  font-size: 0.84rem;
-}
-
+.vote-row-committee,
 .vote-row-defense {
-  padding: 7px 10px;
+  padding: 9px 12px;
   background: var(--color-surface);
-  border: 1px solid #93c5fd;
+  border: 1px solid var(--color-border);
+  border-left: 3px solid #94a3b8;
   border-radius: 8px;
   font-size: 0.84rem;
+}
+
+.vote-row--approve {
+  border-left-color: #16a34a;
+}
+
+.vote-row--modify {
+  border-left-color: #d97706;
+}
+
+.vote-row--reject {
+  border-left-color: #dc2626;
 }
 
 .vote-row-top {
@@ -1260,7 +1342,9 @@ th {
 }
 
 .vote-obs-text {
-  margin: 5px 0 0 0;
+  margin: 6px 0 0 2px;
+  padding-left: 8px;
+  border-left: 2px solid #cbd5e1;
   color: var(--color-text-secondary);
   font-size: 0.8rem;
 }
@@ -1348,15 +1432,32 @@ th {
     line-height: 1.45;
   }
 
-  .proposal-detail-card .action-row {
+  .proposal-detail-card .action-row:not(.history-votes-actions) {
     flex-direction: column;
     align-items: stretch;
     gap: 8px;
     margin-top: 12px;
   }
 
-  .proposal-detail-card .action-row .btn {
+  .proposal-detail-card .action-row:not(.history-votes-actions) .btn {
     width: 100%;
     min-height: 44px;
+  }
+
+  .history-votes-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .history-vote-btn {
+    width: 100%;
+    min-height: 42px;
+  }
+
+  .votes-drawer-committee,
+  .votes-drawer-defense {
+    padding: 10px;
+    border-radius: 8px;
   }
 }

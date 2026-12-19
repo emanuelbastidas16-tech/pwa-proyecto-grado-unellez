@@ -51,24 +51,6 @@
         <div class="metric-caption">Listas para tu primera revisión</div>
       </div>
     </div>
-
-    <div class="metric-card">
-      <div class="metric-icon metric-icon-students">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-          <circle cx="9" cy="7" r="4"></circle>
-          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-        </svg>
-      </div>
-      <div>
-        <div class="metric-value-row">
-          <span class="metric-number">{{ String(estudiantesHistorialDocente.length).padStart(2, '0') }}</span>
-          <span class="metric-title">Estudiantes en historial</span>
-        </div>
-        <div class="metric-caption">Seguimiento por sección y propuesta</div>
-      </div>
-    </div>
   </div>
 
   <!-- SECCIÓN A: MIS SECCIONES ASIGNADAS -->
@@ -482,9 +464,10 @@
               :key="prop.id"
               class="proposal-detail-card"
             >
-              <div class="proposal-detail-head">
-                <div>
-                  <strong>Propuesta {{ prop.numero_propuesta }} · {{ prop.titulo }}</strong>
+              <div class="proposal-detail-head history-proposal-head">
+                <div class="proposal-detail-title-wrap">
+                  <span class="proposal-number-pill">Propuesta {{ prop.numero_propuesta }}</span>
+                  <strong class="proposal-title-text">{{ prop.titulo }}</strong>
                   <div class="subtitle proposal-detail-sub">
                     Ronda {{ prop.ronda || 1 }} · {{ textoEtapa(prop.etapa_actual) }}
                     <span v-if="prop.a_destiempo" class="proposal-late-flag"> · A destiempo</span>
@@ -496,7 +479,7 @@
                 </span>
               </div>
 
-              <p class="proposal-detail-desc">
+              <p class="proposal-detail-desc history-proposal-desc">
                 {{ prop.descripcion }}
               </p>
 
@@ -508,10 +491,11 @@
                 <strong>Dictamen comisión:</strong> {{ prop.observacion_comision }}
               </p>
 
-              <div class="action-row">
+              <div class="action-row history-votes-actions">
                 <button
                   type="button"
-                  class="btn btn-secondary btn-sm"
+                  class="btn btn-secondary btn-sm history-vote-btn"
+                  :class="{ 'is-open': votacionesAbiertasPropuesta[prop.id] }"
                   @click="alternarVotacionesPropuesta(prop.id)"
                 >
                   {{ votacionesAbiertasPropuesta[prop.id] ? 'Ocultar votos de comisión' : 'Votos de comisión' }}
@@ -520,7 +504,8 @@
                 <button
                   v-if="esDocenteDeSeccion && propuestaLlegoADefensaPresencial(prop)"
                   type="button"
-                  class="btn btn-primary btn-sm"
+                  class="btn btn-primary btn-sm history-vote-btn history-vote-btn-defense"
+                  :class="{ 'is-open': votosDefensaAbiertosPropuesta[prop.id] }"
                   @click="alternarVotosDefensaPropuesta(prop.id)"
                 >
                   {{ votosDefensaAbiertosPropuesta[prop.id] ? 'Ocultar votos defensa presencial' : 'Votos defensa presencial' }}
@@ -531,9 +516,12 @@
                 v-if="votacionesAbiertasPropuesta[prop.id]"
                 class="votes-drawer-committee"
               >
-                <p class="votes-drawer-title-committee">
-                  Votos de la comisión ({{ (prop.votosComision || []).length }})
-                </p>
+                <div class="votes-drawer-header">
+                  <p class="votes-drawer-title-committee">
+                    Votos de la comisión
+                  </p>
+                  <span class="count-chip">{{ (prop.votosComision || []).length }}</span>
+                </div>
 
                 <p v-if="!prop.votosComision || prop.votosComision.length === 0" class="subtitle votes-empty-note">
                   Sin votos registrados aún para esta propuesta.
@@ -544,6 +532,9 @@
                     v-for="v in prop.votosComision"
                     :key="v.id"
                     class="vote-row-committee"
+                    :class="v.voto === 'aprobar'
+                      ? 'vote-row--approve'
+                      : (v.voto === 'aprobar_con_modificacion' ? 'vote-row--modify' : 'vote-row--reject')"
                   >
                     <div class="vote-row-top">
                       <div>
@@ -572,9 +563,12 @@
                 v-if="esDocenteDeSeccion && propuestaLlegoADefensaPresencial(prop) && votosDefensaAbiertosPropuesta[prop.id]"
                 class="votes-drawer-defense"
               >
-                <p class="votes-drawer-title-defense">
-                  Votos en defensa presencial ({{ (votosDefensaHistorialPorPropuesta[prop.id] || []).length }})
-                </p>
+                <div class="votes-drawer-header">
+                  <p class="votes-drawer-title-defense">
+                    Votos en defensa presencial
+                  </p>
+                  <span class="count-chip">{{ (votosDefensaHistorialPorPropuesta[prop.id] || []).length }}</span>
+                </div>
 
                 <p v-if="!votosDefensaHistorialPorPropuesta[prop.id] || votosDefensaHistorialPorPropuesta[prop.id].length === 0" class="subtitle votes-empty-note">
                   Aún no hay votos registrados en defensa presencial para esta propuesta.
@@ -585,6 +579,9 @@
                     v-for="vd in votosDefensaHistorialPorPropuesta[prop.id]"
                     :key="vd.id"
                     class="vote-row-defense"
+                    :class="vd.voto === 'aprobar'
+                      ? 'vote-row--approve'
+                      : (vd.voto === 'aprobar_con_modificacion' ? 'vote-row--modify' : 'vote-row--reject')"
                   >
                     <div class="vote-row-top">
                       <div>
