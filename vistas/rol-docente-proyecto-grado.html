@@ -339,9 +339,13 @@
               </div>
             </div>
 
-            <button type="button" class="inline-link-btn">
+            <button
+              type="button"
+              class="student-toggle-btn"
+              :class="{ 'is-open': estudianteSeleccionadoId === est.estudiante_id }"
+            >
               <span>{{ estudianteSeleccionadoId === est.estudiante_id ? 'Ocultar' : `Ver propuestas (${est.propuestas.length})` }}</span>
-              <span>{{ estudianteSeleccionadoId === est.estudiante_id ? '⌃' : '⌄' }}</span>
+              <span class="student-toggle-chevron">{{ estudianteSeleccionadoId === est.estudiante_id ? '⌃' : '⌄' }}</span>
             </button>
           </div>
 
@@ -455,9 +459,13 @@
               </div>
             </div>
 
-            <button type="button" class="inline-link-btn">
+            <button
+              type="button"
+              class="student-toggle-btn"
+              :class="{ 'is-open': estudianteHistorialSeleccionadoId === estHist.id }"
+            >
               <span>{{ estudianteHistorialSeleccionadoId === estHist.id ? 'Ocultar' : 'Ver propuestas' }}</span>
-              <span>{{ estudianteHistorialSeleccionadoId === estHist.id ? '⌃' : '⌄' }}</span>
+              <span class="student-toggle-chevron">{{ estudianteHistorialSeleccionadoId === estHist.id ? '⌃' : '⌄' }}</span>
             </button>
           </div>
 
