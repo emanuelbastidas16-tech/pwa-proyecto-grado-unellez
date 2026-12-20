@@ -1,36 +1,84 @@
 <div>
   <!-- Detalles de perfil del docente movidos al menú desplegable "Mi perfil" de la esquina superior derecha -->
   <div data-perfil-docente style="display: none;">
-    <div class="info-list">
-      <p style="margin: 0 0 6px 0;"><strong>Tipo de cuenta:</strong> Docente</p>
-      <p v-if="periodoActivoNombre" style="margin: 0 0 6px 0;">
-        <strong>Período académico activo:</strong> {{ periodoActivoNombre }}
-      </p>
-      <p
-        v-if="perfilDocente && Array.isArray(perfilDocente.titulos_academicos) && perfilDocente.titulos_academicos.length > 0"
-        style="margin: 0 0 6px 0;"
-      >
-        <strong>Títulos académicos:</strong> {{ perfilDocente.titulos_academicos.join(', ') }}
-      </p>
-      <p v-if="perfilDocente && perfilDocente.es_superusuario" style="margin: 0 0 8px 0;">
-        <span class="role-tag">Superusuario</span>
+    <div class="profile-section-card">
+      <div class="profile-section-header">
+        <span class="profile-section-label">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+            <line x1="2" y1="10" x2="22" y2="10"></line>
+          </svg>
+          <span>CARGO ASIGNADO</span>
+        </span>
+      </div>
+
+      <div v-if="rolesDocente.length > 0" class="profile-cards-stack">
+        <div
+          v-for="r in rolesDocente"
+          :key="r.id"
+          class="profile-role-card"
+        >
+          <span class="profile-role-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+              <circle cx="9" cy="11" r="2"></circle>
+              <path d="M14 10h4"></path>
+              <path d="M14 14h4"></path>
+            </svg>
+          </span>
+          <div class="profile-role-copy">
+            <strong>{{ textoCargo(r.cargo) }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div v-else-if="perfilDocente && perfilDocente.es_superusuario" class="profile-cards-stack">
+        <div class="profile-role-card">
+          <span class="profile-role-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2l3 6 6 .9-4.5 4.4 1.1 6.5L12 16.8 6.4 19.8l1.1-6.5L3 8.9 9 8l3-6z"></path>
+            </svg>
+          </span>
+          <div class="profile-role-copy">
+            <strong>Superusuario</strong>
+          </div>
+        </div>
+      </div>
+
+      <p v-else class="profile-empty-note">
+        Sin roles asignados en el período activo.
       </p>
     </div>
 
-    <div class="info-list" style="margin-top: 6px;">
-      <p style="margin: 0 0 6px 0;"><strong>Cargos / Roles asignados en el período activo:</strong></p>
-      <div v-if="rolesDocente.length > 0">
-        <span
-          v-for="r in rolesDocente"
-          :key="r.id"
-          class="role-tag"
-        >
-          {{ textoCargo(r.cargo) }} (Período ID: {{ r.periodo_id }})
+    <div
+      v-if="perfilDocente && Array.isArray(perfilDocente.titulos_academicos) && perfilDocente.titulos_academicos.length > 0"
+      class="profile-section-card"
+    >
+      <div class="profile-section-header">
+        <span class="profile-section-label">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 10L12 5 2 10l10 5 10-5z"></path>
+            <path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"></path>
+          </svg>
+          <span>TÍTULOS ACADÉMICOS</span>
         </span>
       </div>
-      <p v-else-if="!(perfilDocente && perfilDocente.es_superusuario)" style="color: #64748b; margin: 0;">
-        Sin roles asignados en el período activo.
-      </p>
+
+      <div class="profile-cards-stack">
+        <div
+          v-for="(titulo, idx) in perfilDocente.titulos_academicos"
+          :key="idx"
+          class="profile-title-pill-card"
+        >
+          <span class="profile-title-icon" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M22 10L12 5 2 10l10 5 10-5z"></path>
+              <path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"></path>
+            </svg>
+          </span>
+          <span>{{ titulo }}</span>
+        </div>
+      </div>
     </div>
   </div>
 

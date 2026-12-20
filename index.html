@@ -15,18 +15,28 @@
   <div id="app">
     <header class="app-header">
       <div class="app-header-inner">
-        <div class="app-header-brand">Sistema de Propuestas de Grado - UNELLEZ</div>
+        <div class="app-header-brand-wrap">
+          <div class="app-header-brand">Sistema de Propuestas de Grado</div>
+          <span class="app-header-org-pill">UNELLEZ</span>
+        </div>
+
         <div class="app-header-actions">
-          <span class="status-pill">{{ enLinea ? 'En línea' : 'Sin conexión' }}</span>
+          <span class="status-pill" :class="{ 'is-offline': !enLinea }">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>{{ enLinea ? 'En línea' : 'Sin conexión' }}</span>
+          </span>
 
           <button
             v-if="usuarioAuth"
             type="button"
             class="btn-profile-pill"
+            :class="{ 'is-open': mostrarPerfilTopbar }"
+            :aria-expanded="mostrarPerfilTopbar ? 'true' : 'false'"
             @click="mostrarPerfilTopbar = !mostrarPerfilTopbar"
           >
             <span class="profile-avatar-mini">{{ (nombreUsuario || 'U').slice(0, 2).toUpperCase() }}</span>
             <span>Mi perfil</span>
+            <span class="profile-pill-chevron" aria-hidden="true">{{ mostrarPerfilTopbar ? '⌃' : '⌄' }}</span>
           </button>
 
           <button
@@ -48,47 +58,51 @@
             v-if="usuarioAuth && mostrarPerfilTopbar"
             class="profile-popover"
           >
-            <div class="profile-popover-header">
-              <div>
-                <h3 class="profile-popover-name">{{ nombreUsuario }}</h3>
-                <p class="subtitle profile-popover-email">Correo: <strong>{{ usuarioAuth.email }}</strong></p>
+            <div class="profile-popover-banner">
+              <div class="profile-popover-identity">
+                <span class="profile-avatar-lg">{{ (nombreUsuario || 'U').slice(0, 2).toUpperCase() }}</span>
+                <div class="profile-popover-titles">
+                  <h3 class="profile-popover-name">{{ nombreUsuario }}</h3>
+                  <p class="profile-popover-email">{{ usuarioAuth.email }}</p>
+                </div>
               </div>
-              <button
-                type="button"
-                class="btn btn-secondary btn-compact"
-                @click="mostrarPerfilTopbar = false"
-              >
-                Ocultar
-              </button>
+
+              <div class="profile-popover-actions">
+                <span class="profile-role-badge">
+                  {{ tipoUsuario === 'docente' ? 'Docente' : (tipoUsuario === 'estudiante' ? 'Estudiante' : 'Usuario') }}
+                </span>
+              </div>
             </div>
 
-            <div v-if="errorPerfil" class="alert-error profile-popover-alert">
-              {{ errorPerfil }}
-            </div>
+            <div class="profile-popover-body">
+              <div v-if="errorPerfil" class="alert-error profile-popover-alert">
+                {{ errorPerfil }}
+              </div>
 
-            <div v-if="cargandoPerfil" class="info-list">
-              <p class="subtitle no-margin">Cargando perfil...</p>
-            </div>
+              <div v-if="cargandoPerfil" class="info-list">
+                <p class="subtitle no-margin">Cargando perfil...</p>
+              </div>
 
-            <div v-else-if="tipoUsuario === 'docente'" data-perfil-docente></div>
+              <div v-else-if="tipoUsuario === 'docente'" data-perfil-docente></div>
 
-            <div v-else-if="tipoUsuario === 'estudiante'" class="info-list">
-              <p class="profile-meta-line"><strong>Tipo de cuenta:</strong> Estudiante</p>
-              <p v-if="perfilEstudiante" class="profile-meta-line">
-                <strong>Cédula:</strong> {{ perfilEstudiante.cedula }}
-              </p>
-              <p v-if="perfilEstudiante && perfilEstudiante.secciones" class="profile-meta-line-last">
-                <strong>Sección asignada:</strong> {{ perfilEstudiante.secciones.codigo_seccion }}
-              </p>
-              <p v-else-if="perfilEstudiante" class="profile-meta-line-last">
-                <strong>Sección asignada ID:</strong> {{ perfilEstudiante.seccion_id }}
-              </p>
-            </div>
+              <div v-else-if="tipoUsuario === 'estudiante'" class="profile-section-card">
+                <div class="profile-section-label">DATOS DEL ESTUDIANTE</div>
+                <p v-if="perfilEstudiante" class="profile-meta-line">
+                  <strong>Cédula:</strong> {{ perfilEstudiante.cedula }}
+                </p>
+                <p v-if="perfilEstudiante && perfilEstudiante.secciones" class="profile-meta-line-last">
+                  <strong>Sección asignada:</strong> {{ perfilEstudiante.secciones.codigo_seccion }}
+                </p>
+                <p v-else-if="perfilEstudiante" class="profile-meta-line-last">
+                  <strong>Sección asignada ID:</strong> {{ perfilEstudiante.seccion_id }}
+                </p>
+              </div>
 
-            <div v-else class="info-list">
-              <p class="profile-unlinked-note">
-                Tu usuario está autenticado en Auth, pero aún no tiene un perfil asociado en <code>docentes</code> ni en <code>estudiantes</code>.
-              </p>
+              <div v-else class="info-list">
+                <p class="profile-unlinked-note">
+                  Tu usuario está autenticado en Auth, pero aún no tiene un perfil asociado en <code>docentes</code> ni en <code>estudiantes</code>.
+                </p>
+              </div>
             </div>
           </div>
         </div>
