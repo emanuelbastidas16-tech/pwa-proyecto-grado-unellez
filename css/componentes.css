@@ -34,6 +34,15 @@
   box-shadow: none;
 }
 
+.app-header-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  position: relative;
+}
+
 .btn-profile-pill {
   background: rgba(255, 255, 255, 0.14);
   color: #ffffff;
@@ -47,6 +56,8 @@
   align-items: center;
   gap: 8px;
   cursor: pointer;
+  margin: 0;
+  align-self: center;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
@@ -87,6 +98,8 @@
   align-items: center;
   gap: 6px;
   cursor: pointer;
+  margin: 0;
+  align-self: center;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
@@ -229,6 +242,133 @@
 .profile-unlinked-note {
   color: #92400e;
   margin: 0;
+}
+
+.profile-popover-footer {
+  padding-top: 4px;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: stretch;
+}
+
+.profile-popover-logout {
+  width: 100%;
+  justify-content: center;
+}
+
+/* Estilos de tarjetas internas del popover de perfil */
+.profile-section-card {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.profile-section-label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #0f3d6e;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+}
+
+.profile-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.profile-section-header .profile-section-label {
+  margin-bottom: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.profile-period-tag,
+.profile-count-pill {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1e3a8a;
+  border: 1px solid #93c5fd;
+  white-space: nowrap;
+}
+
+.profile-cards-stack {
+  display: grid;
+  gap: 7px;
+}
+
+.profile-role-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  border: 1px solid #93c5fd;
+  color: #0f172a;
+}
+
+.profile-role-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #1d4ed8;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.profile-role-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 0.84rem;
+}
+
+.profile-role-meta {
+  font-size: 0.72rem;
+  color: #334155;
+}
+
+.profile-title-pill-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #ecfeff;
+  border: 1px solid #67e8f9;
+  color: #0f172a;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.profile-title-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #0891b2;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.profile-empty-note {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #64748b;
 }
 
 .card {
@@ -673,6 +813,7 @@ th {
   gap: 10px;
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
 }
+
 .deadline-top {
   display: flex;
   align-items: center;
@@ -1475,122 +1616,45 @@ th {
   flex-shrink: 0;
 }
 
-/* Estilos de tarjetas internas del popover de perfil */
-.profile-section-card {
-  background: #f8fafc;
-  border: 1px solid #cbd5e1;
-  border-radius: 12px;
-  padding: 10px 12px;
+/* Escritorio: cerrar sesión solo en la barra superior */
+@media (min-width: 641px) {
+  .profile-popover-footer {
+    display: none;
+  }
 }
 
-.profile-section-label {
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  color: #0f3d6e;
-  margin-bottom: 8px;
-  text-transform: uppercase;
-}
-
-.profile-section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-.profile-section-header .profile-section-label {
-  margin-bottom: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.profile-period-tag,
-.profile-count-pill {
-  font-size: 0.7rem;
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #dbeafe;
-  color: #1e3a8a;
-  border: 1px solid #93c5fd;
-  white-space: nowrap;
-}
-
-.profile-cards-stack {
-  display: grid;
-  gap: 7px;
-}
-
-.profile-role-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 11px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
-  border: 1px solid #93c5fd;
-  color: #0f172a;
-}
-
-.profile-role-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: #1d4ed8;
-  color: #ffffff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.profile-role-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  font-size: 0.84rem;
-}
-
-.profile-role-meta {
-  font-size: 0.72rem;
-  color: #334155;
-}
-
-.profile-title-pill-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
-  border-radius: 10px;
-  background: #ecfeff;
-  border: 1px solid #67e8f9;
-  color: #0f172a;
-  font-size: 0.82rem;
-  font-weight: 700;
-}
-
-.profile-title-icon {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: #0891b2;
-  color: #ffffff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.profile-empty-note {
-  margin: 0;
-  font-size: 0.82rem;
-  color: #64748b;
-}
-
+/* Móvil: cerrar sesión solo dentro del menú Mi perfil y cabecera compacta */
 @media (max-width: 640px) {
+  .app-header-actions > .btn-logout {
+    display: none;
+  }
+
+  .profile-popover-footer {
+    display: flex;
+  }
+
+  .btn-profile-pill {
+    padding: 3px 9px 3px 4px;
+    font-size: 0.78rem;
+    gap: 5px;
+  }
+
+  .profile-avatar-mini {
+    width: 22px;
+    height: 22px;
+    font-size: 0.68rem;
+  }
+
+  .profile-popover-logout {
+    padding: 8px 12px;
+    border-radius: 10px;
+  }
+
+  .profile-popover {
+    width: min(350px, calc(100vw - 24px));
+    right: -4px;
+  }
+
   .drawer-card {
     margin-left: -12px;
     margin-right: -12px;
@@ -1683,19 +1747,4 @@ th {
     padding: 10px;
     border-radius: 8px;
   }
-}
-.app-header-actions {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  flex-wrap: wrap;
-  position: relative;
-}
-
-.status-pill,
-.btn-profile-pill,
-.btn-logout {
-  margin: 0;
-  align-self: center;
 }

@@ -221,26 +221,34 @@
 
 @media (max-width: 640px) {
   .app-header {
-    padding: 10px 14px;
+    padding: 8px 12px;
   }
 
-  .page-shell {
-    padding: 12px 12px 24px 12px;
+  .app-header-inner {
+    flex-wrap: nowrap;
+    gap: 8px;
   }
 
-  .panel-hero {
-    padding: 16px 18px;
+  .app-header-brand-wrap {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 6px;
   }
 
-  .period-card {
-    width: 100%;
+  .app-header-brand {
+    font-size: 0.9rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  .section-card {
-    padding: 14px;
+  .app-header-org-pill {
+    display: none;
   }
 
-  .section-secondary-actions {
-    grid-template-columns: 1fr;
+  .app-header-actions {
+    flex-wrap: nowrap;
+    gap: 6px;
+    flex-shrink: 0;
   }
 }
