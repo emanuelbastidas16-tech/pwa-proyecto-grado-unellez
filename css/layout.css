@@ -52,16 +52,7 @@
   border: 1px solid rgba(125, 211, 252, 0.45);
 }
 /* Contenedor principal de ancho completo */
-.page-shell {
-  width: 100%;
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 16px 20px 28px 20px;
-}
 
-.workspace-surface {
-  width: 100%;
-}
 
 /* Panel del docente: cabecera, métricas y secciones */
 .role-panel-root {

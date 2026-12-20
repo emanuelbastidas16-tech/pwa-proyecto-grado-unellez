@@ -344,15 +344,21 @@ window.ModuloDocentePG = {
       }
     },
 
-    async cargarPropuestasPrimerFiltroDocente() {
+    async cargarPropuestasPrimerFiltroDocente(opciones = {}) {
+      const silencioso = Boolean(opciones?.silencioso);
+
       if (!this.seccionesDocente.length) {
         this.propuestasPrimerFiltro = [];
         this.estudianteSeleccionadoId = null;
         return;
       }
 
-      this.cargandoPropuestasDocente = true;
-      this.errorDocente = '';
+      if (!silencioso || this.propuestasPrimerFiltro.length === 0) {
+        this.cargandoPropuestasDocente = true;
+      }
+      if (!silencioso) {
+        this.errorDocente = '';
+      }
 
       try {
         const mapaSecciones = {};
@@ -369,7 +375,9 @@ window.ModuloDocentePG = {
 
         if (errEst) {
           console.error('Error consultando estudiantes de secciones:', errEst);
-          this.errorDocente = 'No se pudieron cargar los estudiantes de tus secciones.';
+          if (!silencioso) {
+            this.errorDocente = 'No se pudieron cargar los estudiantes de tus secciones.';
+          }
           return;
         }
 
@@ -399,7 +407,9 @@ window.ModuloDocentePG = {
 
         if (errProp) {
           console.error('Error consultando propuestas en propuestas pendientes:', errProp);
-          this.errorDocente = 'No se pudieron cargar las propuestas pendientes.';
+          if (!silencioso) {
+            this.errorDocente = 'No se pudieron cargar las propuestas pendientes.';
+          }
           return;
         }
 
@@ -475,14 +485,28 @@ window.ModuloDocentePG = {
           return;
         }
 
+        // Actualización local inmediata: evita desmontar el cuadro ni mostrar "Cargando..."
+        this.propuestasPrimerFiltro = this.propuestasPrimerFiltro.filter(
+          p => Number(p.id) !== Number(propuesta.id)
+        );
         this.observacionesDocente[propuesta.id] = '';
+
+        // Si el estudiante ya no tiene propuestas pendientes en la sección, cerramos solo su acordeón
+        const aunTienePendientes = this.estudiantesDeSeccionSeleccionada.some(
+          est => est.estudiante_id === propuesta.estudiante_id
+        );
+        if (!aunTienePendientes && this.estudianteSeleccionadoId === propuesta.estudiante_id) {
+          this.estudianteSeleccionadoId = null;
+        }
+
         this.mensajeDocenteOk =
           decision === 'comision'
             ? `La propuesta "${propuesta.titulo}" fue enviada a Comisión (Segundo Filtro).`
             : `La propuesta "${propuesta.titulo}" fue rechazada con su motivo para el alumno.`;
 
-        await this.cargarPropuestasPrimerFiltroDocente();
-        if (this.esDocenteComision) {
+        // Sincronización silenciosa en segundo plano (sin spinner bloqueante)
+        await this.cargarPropuestasPrimerFiltroDocente({ silencioso: true });
+        if (this.esDocenteComision && typeof this.cargarPropuestasComision === 'function') {
           await this.cargarPropuestasComision();
         }
         await this.cargarHistorialTodosEstudiantesDocente({ silencioso: !this.mostrarHistorialDocente });
