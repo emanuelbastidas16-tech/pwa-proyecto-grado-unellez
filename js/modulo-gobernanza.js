@@ -342,9 +342,19 @@ window.ModuloGobernanza = {
       return this.obtenerRolesDeDocenteEnPeriodo(docenteId, periodoId).some(r => r.cargo === cargo);
     },
 
-    async cargarDatosGobernanza() {
-      this.cargandoGobernanza = true;
-      this.errorDocente = '';
+    async cargarDatosGobernanza(opciones = {}) {
+      const silencioso = Boolean(opciones?.silencioso);
+
+      if (silencioso && this._bloqueoCargaSilenciosa && this.periodosAcademicos.length > 0) {
+        return;
+      }
+
+      if (!silencioso && !this._bloqueoCargaSilenciosa && this.periodosAcademicos.length === 0) {
+        this.cargandoGobernanza = true;
+      }
+      if (!silencioso && !this._bloqueoCargaSilenciosa) {
+        this.errorDocente = '';
+      }
 
       try {
         const [resPeriodos, resDocentes, resRoles, resSecciones, resEstudiantes, resPropuestas] =
@@ -361,19 +371,25 @@ window.ModuloGobernanza = {
 
         if (resPeriodos.error) {
           console.error('Error cargando períodos:', resPeriodos.error);
-          this.errorDocente = `No se pudieron cargar los períodos académicos: ${resPeriodos.error.message}`;
+          if (!silencioso && !this._bloqueoCargaSilenciosa) {
+            this.errorDocente = `No se pudieron cargar los períodos académicos: ${resPeriodos.error.message}`;
+          }
           return;
         }
 
         if (resDocentes.error) {
           console.error('Error cargando docentes:', resDocentes.error);
-          this.errorDocente = `No se pudo cargar la lista de docentes: ${resDocentes.error.message}`;
+          if (!silencioso && !this._bloqueoCargaSilenciosa) {
+            this.errorDocente = `No se pudo cargar la lista de docentes: ${resDocentes.error.message}`;
+          }
           return;
         }
 
         if (resRoles.error) {
           console.error('Error cargando asignaciones_roles:', resRoles.error);
-          this.errorDocente = `No se pudieron cargar las asignaciones de roles: ${resRoles.error.message}`;
+          if (!silencioso && !this._bloqueoCargaSilenciosa) {
+            this.errorDocente = `No se pudieron cargar las asignaciones de roles: ${resRoles.error.message}`;
+          }
           return;
         }
 
@@ -457,13 +473,18 @@ window.ModuloGobernanza = {
         }
 
         this.nuevoCodigoPeriodo = '';
-        this.mensajeDocenteOk = `Período académico "${codigo}" creado y establecido como el único período activo.`;
-        await this.cargarDatosGobernanza();
+        this.periodosAcademicos = [
+          data,
+          ...this.periodosAcademicos.map(p => ({ ...p, activo: false }))
+        ];
         if (data?.id) {
           this.periodoSubprogramaId = data.id;
           this.periodoSuperusuarioId = data.id;
           this.periodoJefeProgramaId = data.id;
         }
+        this.mensajeDocenteOk = `Período académico "${codigo}" creado y establecido como el único período activo.`;
+
+        await this.cargarDatosGobernanza({ silencioso: true });
         if (this.usuarioAuth?.id && typeof this.cargarPerfilYContexto === 'function') {
           await this.cargarPerfilYContexto(this.usuarioAuth.id);
         }
@@ -474,7 +495,6 @@ window.ModuloGobernanza = {
 
     async alternarEstadoPeriodo(periodo) {
       this.errorDocente = '';
-      this.mensajeDocenteOk = '';
 
       if (!periodo?.id) return;
 
@@ -484,6 +504,7 @@ window.ModuloGobernanza = {
       }
 
       this.actualizandoPeriodoId = periodo.id;
+      this._bloqueoCargaSilenciosa = true;
       try {
         const { error: errDesactivar } = await window.sbClient
           .from('periodos_academicos')
@@ -508,8 +529,11 @@ window.ModuloGobernanza = {
           return;
         }
 
-        this.mensajeDocenteOk = `Período "${periodo.codigo}" activado. Los demás períodos quedaron inactivos.`;
-        await this.cargarDatosGobernanza();
+        // Actualización inmediata en memoria sin alerta verde ni desmontaje
+        this.periodosAcademicos = this.periodosAcademicos.map(p => ({
+          ...p,
+          activo: Number(p.id) === Number(periodo.id)
+        }));
         this.periodoSubprogramaId = periodo.id;
         this.periodoSuperusuarioId = periodo.id;
         this.periodoJefeProgramaId = periodo.id;
@@ -517,7 +541,9 @@ window.ModuloGobernanza = {
         if (this.usuarioAuth?.id && typeof this.cargarPerfilYContexto === 'function') {
           await this.cargarPerfilYContexto(this.usuarioAuth.id);
         }
+        await this.cargarDatosGobernanza({ silencioso: false });
       } finally {
+        this._bloqueoCargaSilenciosa = false;
         this.actualizandoPeriodoId = null;
       }
     },
