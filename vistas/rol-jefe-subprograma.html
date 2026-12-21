@@ -1,129 +1,235 @@
-<div v-if="esJefeSubprograma" style="margin-top: 18px;">
-  <hr class="divider" />
-  <div class="proposal-form-box" style="margin-bottom: 0;">
-    <h3 style="margin-bottom: 6px;">Panel de Gestión — Jefe de Subprograma</h3>
-    <p class="subtitle">
-      Gestiona los períodos académicos, asigna roles operativos (docentes de proyecto de grado y miembros de
-      comisión/jurado) y crea o reasigna secciones con su enlace de inscripción.
-    </p>
+<div v-if="esJefeSubprograma" class="role-panel-root subprograma-panel">
+  <!-- HERO DEL PANEL -->
+  <div class="panel-breadcrumb">
+    <span>Gestión académica</span>
+    <span>›</span>
+    <span class="panel-breadcrumb-current">Jefe de Subprograma</span>
+  </div>
 
-    <p v-if="cargandoGobernanza" class="subtitle">Cargando información del subprograma...</p>
+  <div class="panel-hero">
+    <div class="panel-hero-copy">
+      <div class="panel-greeting">
+        <span>Hola, {{ nombreUsuario || 'Coordinación' }}</span>
+        <span class="panel-greeting-rule"></span>
+      </div>
+      <h2 class="panel-hero-title">Panel de Gestión — Jefe de Subprograma</h2>
+      <p class="subtitle panel-hero-desc">
+        Gestiona los períodos académicos, asigna roles operativos (docentes de proyecto de grado y miembros de
+        comisión/jurado) y crea o reasigna secciones con su enlace de inscripción.
+      </p>
+    </div>
+  </div>
 
-    <div v-else>
-      <!-- 1. Períodos académicos -->
-      <div class="proposal-item" style="margin-bottom: 14px;">
-        <h4 style="margin-bottom: 8px;">1. Períodos académicos</h4>
+  <!-- MÉTRICAS RÁPIDAS -->
+  <div class="metrics-grid subprograma-metrics-grid">
+    <div class="metric-card">
+      <div class="metric-icon metric-icon-sections">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+      </div>
+      <div>
+        <div class="metric-value-row">
+          <span class="metric-number">{{ String(periodosAcademicos.length).padStart(2, '0') }}</span>
+          <span class="metric-title">Períodos</span>
+        </div>
+        <div class="metric-caption">
+          Activo: {{ periodoActivoNombre || 'Por definir' }}
+        </div>
+      </div>
+    </div>
 
-        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 10px;">
-          <div class="field" style="margin-bottom: 0; flex: 1; min-width: 180px;">
-            <label for="nuevoCodigoPeriodo">Nuevo período (ej. 2026-II / 2027-I)</label>
-            <input
-              id="nuevoCodigoPeriodo"
-              type="text"
-              v-model.trim="nuevoCodigoPeriodo"
-              placeholder="Ej. 2027-I"
-            />
-          </div>
+    <div class="metric-card">
+      <div class="metric-icon metric-icon-students">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+      </div>
+      <div>
+        <div class="metric-value-row">
+          <span class="metric-number">{{ String((docentesFiltradosGobernanza || []).length).padStart(2, '0') }}</span>
+          <span class="metric-title">Docentes</span>
+        </div>
+        <div class="metric-caption">Disponibles para roles operativos</div>
+      </div>
+    </div>
 
-          <button
-            type="button"
-            class="btn btn-success"
-            style="width: auto;"
-            :disabled="creandoPeriodo"
-            @click="crearPeriodoAcademico"
-          >
-            {{ creandoPeriodo ? 'Creando...' : '+ Crear período' }}
-          </button>
+    <div class="metric-card">
+      <div class="metric-icon metric-icon-pending">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+          <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+        </svg>
+      </div>
+      <div>
+        <div class="metric-value-row">
+          <span class="metric-number">{{ String((seccionesDelPeriodoSubprograma || []).length).padStart(2, '0') }}</span>
+          <span class="metric-title">Secciones</span>
+        </div>
+        <div class="metric-caption">En el período seleccionado</div>
+      </div>
+    </div>
+  </div>
+
+  <div v-if="cargandoGobernanza" class="panel-box-modern">
+    <p class="subtitle no-margin">Cargando información del subprograma...</p>
+  </div>
+
+  <div v-else class="subprograma-stack">
+    <!-- 1. PERÍODOS ACADÉMICOS -->
+    <section class="panel-box-modern subprograma-card">
+      <div class="subprograma-card-head">
+        <span class="icon-badge-md">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+        </span>
+        <div>
+          <h4 class="subprograma-card-title">1. Períodos académicos</h4>
+          <p class="subtitle subprograma-card-desc">Crea nuevos períodos y define el período de trabajo.</p>
+        </div>
+      </div>
+
+      <div class="subprograma-period-grid">
+        <div class="field no-margin">
+          <label for="nuevoCodigoPeriodo">Nuevo período (ej. 2026-II / 2027-I)</label>
+          <input
+            id="nuevoCodigoPeriodo"
+            type="text"
+            class="form-control"
+            v-model.trim="nuevoCodigoPeriodo"
+            placeholder="Ej. 2027-I"
+          />
         </div>
 
-        <div class="field" style="margin-bottom: 10px;">
+        <button
+          type="button"
+          class="btn btn-success subprograma-inline-btn"
+          :disabled="creandoPeriodo"
+          @click="crearPeriodoAcademico"
+        >
+          {{ creandoPeriodo ? 'Creando...' : '+ Crear período' }}
+        </button>
+
+        <div class="field no-margin">
           <label for="periodoSubprogramaSelect">Período académico activo de trabajo</label>
-          <select id="periodoSubprogramaSelect" v-model="periodoSubprogramaId">
+          <select id="periodoSubprogramaSelect" class="form-control" v-model="periodoSubprogramaId">
             <option v-for="per in periodosAcademicos" :key="per.id" :value="per.id">
               {{ per.codigo }} {{ per.activo ? '(Activo)' : '(Inactivo)' }}
             </option>
           </select>
         </div>
+      </div>
 
-        <div v-if="periodosAcademicos.length > 0" style="display: flex; flex-wrap: wrap; gap: 6px;">
-          <span
-            v-for="per in periodosAcademicos"
-            :key="per.id"
-            class="role-tag"
-            :class="per.activo ? 'badge-aprobado' : 'badge-pendiente'"
-            style="margin-top: 0; display: inline-flex; align-items: center; gap: 6px;"
+      <div v-if="periodosAcademicos.length > 0" class="subprograma-periods-strip">
+        <span
+          v-for="per in periodosAcademicos"
+          :key="per.id"
+          class="subprograma-period-chip"
+          :class="per.activo ? 'is-active' : 'is-inactive'"
+        >
+          <span>{{ per.codigo }} · {{ per.activo ? 'Activo' : 'Inactivo' }}</span>
+          <button
+            v-if="!per.activo"
+            type="button"
+            class="subprograma-activate-btn"
+            :disabled="actualizandoPeriodoId === per.id"
+            @click="alternarEstadoPeriodo(per)"
           >
-            {{ per.codigo }} — {{ per.activo ? 'Activo' : 'Inactivo' }}
-            <button
-              v-if="!per.activo"
-              type="button"
-              :disabled="actualizandoPeriodoId === per.id"
-              style="background: transparent; border: none; font-weight: 700; cursor: pointer; padding: 0 2px; font-size: 0.78rem; color: #0f172a;"
-              @click="alternarEstadoPeriodo(per)"
-            >
-              Activar
-            </button>
-          </span>
+            {{ actualizandoPeriodoId === per.id ? '...' : 'Activar' }}
+          </button>
+        </span>
+      </div>
+    </section>
+
+    <!-- 2. ROLES OPERATIVOS DE DOCENTES -->
+    <section class="panel-box-modern subprograma-card">
+      <div class="subprograma-card-head">
+        <span class="icon-badge-md">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+        </span>
+        <div>
+          <h4 class="subprograma-card-title">2. Roles operativos de docentes en el período</h4>
+          <p class="subtitle subprograma-card-desc">
+            Asigna o retira los cargos de <strong>Docente de Proyecto de Grado</strong> y
+            <strong>Miembro de Comisión / Jurado</strong> para conformar jurados y secciones.
+          </p>
         </div>
       </div>
 
-      <!-- 2. Asignación de roles operativos a docentes -->
-      <div class="proposal-item" style="margin-bottom: 14px;">
-        <h4 style="margin-bottom: 6px;">2. Roles operativos de docentes en el período</h4>
-        <p class="subtitle" style="margin-bottom: 10px;">
-          Asigna o retira los cargos de <strong>Docente de Proyecto de Grado</strong> y
-          <strong>Miembro de Comisión / Jurado</strong> para conformar los jurados y secciones.
-        </p>
+      <div class="field subprograma-search-field">
+        <label for="buscarDocenteSub">Buscar docente (nombre, cédula o correo)</label>
+        <input
+          id="buscarDocenteSub"
+          type="text"
+          class="form-control"
+          v-model.trim="filtroBusquedaDocente"
+          placeholder="Filtrar docentes..."
+        />
+      </div>
 
-        <div class="field" style="margin-bottom: 10px;">
-          <label for="buscarDocenteSub">Buscar docente (nombre, cédula o correo)</label>
-          <input
-            id="buscarDocenteSub"
-            type="text"
-            v-model.trim="filtroBusquedaDocente"
-            placeholder="Filtrar docentes..."
-          />
-        </div>
-
-        <div
+      <div class="subprograma-teachers-grid">
+        <article
           v-for="doc in docentesFiltradosGobernanza"
           :key="'sub_' + doc.id"
-          class="proposal-item"
-          style="background: #ffffff; margin-bottom: 8px;"
+          class="subprograma-teacher-card"
         >
-          <strong>{{ doc.nombre }} {{ doc.apellido }}</strong>
-          <span style="font-size: 0.82rem; color: #64748b; margin-left: 6px;">(C.I. {{ doc.cedula }})</span>
+          <div class="subprograma-teacher-top">
+            <div class="student-item-identity">
+              <span class="student-initials">
+                {{ ((doc.nombre || '')[0] || '') + ((doc.apellido || '')[0] || '') || 'D' }}
+              </span>
+              <div>
+                <strong class="subprograma-teacher-name">{{ doc.nombre }} {{ doc.apellido }}</strong>
+                <div class="subtitle subprograma-teacher-ci">C.I. {{ doc.cedula }}</div>
+              </div>
+            </div>
+          </div>
 
-          <div style="margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px;">
+          <div class="subprograma-teacher-roles">
             <span
               v-for="asig in obtenerRolesDeDocenteEnPeriodo(doc.id, periodoSubprogramaId)"
               :key="asig.id"
-              class="role-tag badge-aprobado"
-              style="margin-top: 0; display: inline-flex; align-items: center; gap: 6px;"
+              class="role-tag badge-aprobado subprograma-role-pill"
             >
               {{ textoCargo(asig.cargo) }}
               <button
                 type="button"
+                class="subprograma-role-remove"
                 title="Quitar cargo"
                 :disabled="procesandoRolDocenteId === doc.id"
-                style="background: transparent; border: none; color: #991b1b; font-weight: 700; cursor: pointer; padding: 0 2px; font-size: 0.95rem;"
                 @click="revocarAsignacionRol(asig, doc)"
               >
                 ×
               </button>
             </span>
+
             <span
               v-if="obtenerRolesDeDocenteEnPeriodo(doc.id, periodoSubprogramaId).length === 0"
-              style="font-size: 0.82rem; color: #64748b;"
+              class="subprograma-empty-role"
             >
               Sin roles operativos en este período.
             </span>
           </div>
 
-          <div class="action-row" style="margin-top: 8px;">
+          <div class="subprograma-teacher-actions">
             <button
               type="button"
-              class="btn btn-success"
+              class="btn btn-success btn-sm"
               :disabled="procesandoRolDocenteId === doc.id || !periodoSubprogramaId || docenteTieneCargoEnPeriodo(doc.id, 'docente_proyecto_grado', periodoSubprogramaId)"
               @click="asignarCargoGobernanza(doc, 'docente_proyecto_grado', periodoSubprogramaId)"
             >
@@ -132,85 +238,113 @@
 
             <button
               type="button"
-              class="btn btn-secondary"
+              class="btn btn-secondary btn-sm"
               :disabled="procesandoRolDocenteId === doc.id || !periodoSubprogramaId || docenteTieneCargoEnPeriodo(doc.id, 'comision_jurado', periodoSubprogramaId)"
               @click="asignarCargoGobernanza(doc, 'comision_jurado', periodoSubprogramaId)"
             >
               {{ docenteTieneCargoEnPeriodo(doc.id, 'comision_jurado', periodoSubprogramaId) ? '✓ Miembro de Comisión' : '+ Miembro de Comisión' }}
             </button>
           </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 3. CREAR Y REASIGNAR SECCIONES -->
+    <section class="panel-box-modern subprograma-card">
+      <div class="subprograma-card-head">
+        <span class="icon-badge-md">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+          </svg>
+        </span>
+        <div>
+          <h4 class="subprograma-card-title">3. Crear y asignar secciones</h4>
+          <p class="subtitle subprograma-card-desc">
+            Registra nuevas secciones, asigna su docente y comparte el enlace de inscripción.
+          </p>
         </div>
       </div>
 
-      <!-- 3. Creación y asignación de secciones -->
-      <div class="proposal-item" style="margin-bottom: 0;">
-        <h4 style="margin-bottom: 8px;">3. Crear y asignar secciones</h4>
+      <div class="subprograma-create-grid">
+        <div class="field no-margin">
+          <label for="codigoNuevaSeccion">Código / Nombre de sección</label>
+          <input
+            id="codigoNuevaSeccion"
+            type="text"
+            class="form-control"
+            v-model.trim="formNuevaSeccion.codigo_seccion"
+            placeholder="Ej. Sección A / M01"
+          />
+        </div>
 
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-bottom: 10px;">
-          <div class="field" style="margin-bottom: 0;">
-            <label for="codigoNuevaSeccion">Código / Nombre de sección</label>
-            <input
-              id="codigoNuevaSeccion"
-              type="text"
-              v-model.trim="formNuevaSeccion.codigo_seccion"
-              placeholder="Ej. Sección A / M01"
-            />
-          </div>
+        <div class="field no-margin">
+          <label for="docenteNuevaSeccion">Docente de Proyecto de Grado</label>
+          <select id="docenteNuevaSeccion" class="form-control" v-model="formNuevaSeccion.docente_id">
+            <option value="">Selecciona un docente...</option>
+            <option v-for="doc in docentesProyectoGradoDisponibles" :key="doc.id" :value="doc.id">
+              {{ doc.nombre }} {{ doc.apellido }} (C.I. {{ doc.cedula }})
+            </option>
+          </select>
+        </div>
 
-          <div class="field" style="margin-bottom: 0;">
-            <label for="docenteNuevaSeccion">Docente de Proyecto de Grado</label>
-            <select id="docenteNuevaSeccion" v-model="formNuevaSeccion.docente_id">
-              <option value="">Selecciona un docente...</option>
-              <option v-for="doc in docentesProyectoGradoDisponibles" :key="doc.id" :value="doc.id">
-                {{ doc.nombre }} {{ doc.apellido }} (C.I. {{ doc.cedula }})
-              </option>
-            </select>
-          </div>
-
-          <div class="field" style="margin-bottom: 0;">
-            <label for="fechaLimiteNuevaSeccion">Fecha límite (opcional)</label>
-            <input
-              id="fechaLimiteNuevaSeccion"
-              type="datetime-local"
-              v-model="formNuevaSeccion.fecha_limite"
-            />
-          </div>
+        <div class="field no-margin">
+          <label for="fechaLimiteNuevaSeccion">Fecha límite (opcional)</label>
+          <input
+            id="fechaLimiteNuevaSeccion"
+            type="datetime-local"
+            class="form-control"
+            v-model="formNuevaSeccion.fecha_limite"
+          />
         </div>
 
         <button
           type="button"
-          class="btn btn-success"
-          style="width: auto;"
+          class="btn btn-success subprograma-inline-btn"
           :disabled="guardandoSeccionSubprograma || !periodoSubprogramaId"
           @click="crearSeccionSubprograma"
         >
-          {{ guardandoSeccionSubprograma ? 'Creando sección...' : '+ Crear sección' }}
+          {{ guardandoSeccionSubprograma ? 'Creando...' : '+ Crear sección' }}
         </button>
+      </div>
 
-        <div style="margin-top: 14px;">
-          <strong style="font-size: 0.9rem;">Secciones en el período seleccionado:</strong>
+      <div class="subprograma-sections-block">
+        <div class="section-toolbar-title subprograma-sections-title">
+          <span>Secciones en el período seleccionado</span>
+          <span class="count-chip">{{ (seccionesDelPeriodoSubprograma || []).length }}</span>
+        </div>
 
-          <div v-if="seccionesDelPeriodoSubprograma.length === 0" class="subtitle" style="margin-top: 6px; margin-bottom: 0;">
-            Aún no hay secciones creadas en este período.
-          </div>
+        <div v-if="seccionesDelPeriodoSubprograma.length === 0" class="info-list">
+          <p class="subtitle no-margin">Aún no hay secciones creadas en este período.</p>
+        </div>
 
-          <div
+        <div v-else class="sections-grid subprograma-sections-grid">
+          <article
             v-for="secSub in seccionesDelPeriodoSubprograma"
             :key="'secsub_' + secSub.id"
-            class="proposal-item"
-            style="background: #ffffff; margin-top: 8px; margin-bottom: 0;"
+            class="section-card subprograma-section-card"
           >
-            <div style="display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
-              <strong>{{ secSub.codigo_seccion }}</strong>
-              <span style="font-size: 0.84rem; color: #475569;">
-                Docente actual: <strong>{{ obtenerNombreDocentePorId(secSub.docente_id) }}</strong>
-              </span>
+            <div class="section-card-header">
+              <div class="section-card-identity">
+                <span class="icon-badge-md">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="9" cy="7" r="4"></circle>
+                  </svg>
+                </span>
+                <div>
+                  <h5 class="section-card-title">{{ secSub.codigo_seccion }}</h5>
+                  <p class="section-card-period">
+                    Docente actual: <strong>{{ obtenerNombreDocentePorId(secSub.docente_id) }}</strong>
+                  </p>
+                </div>
+              </div>
             </div>
 
-            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px;">
+            <div class="subprograma-reassign-row">
               <select
                 v-model="reasignacionDocenteSeccion[secSub.id]"
-                style="width: auto; min-width: 220px; padding: 6px 10px; font-size: 0.85rem;"
+                class="form-control subprograma-reassign-select"
               >
                 <option v-for="doc in todosDocentes" :key="doc.id" :value="doc.id">
                   {{ doc.nombre }} {{ doc.apellido }}
@@ -219,8 +353,7 @@
 
               <button
                 type="button"
-                class="btn btn-secondary"
-                style="width: auto;"
+                class="btn btn-secondary btn-sm"
                 :disabled="actualizandoSeccionId === secSub.id"
                 @click="reasignarDocenteSeccion(secSub)"
               >
@@ -228,12 +361,34 @@
               </button>
             </div>
 
-            <div v-if="secSub.token_acceso" style="margin-top: 8px; font-size: 0.82rem; color: #475569; word-break: break-all;">
-              Enlace: <code>{{ construirEnlaceSeccion(secSub.token_acceso) }}</code>
+            <div v-if="secSub.token_acceso">
+              <label class="invite-link-label">
+                <span>Enlace de inscripción</span>
+              </label>
+              <div class="invite-link-box">
+                <input
+                  type="text"
+                  readonly
+                  :value="construirEnlaceSeccion(secSub.token_acceso)"
+                  class="form-control invite-link-input"
+                  @focus="$event.target.select()"
+                />
+                <button
+                  type="button"
+                  class="copy-icon-btn"
+                  title="Copiar enlace"
+                  @click="typeof copiarEnlaceSeccion === 'function' ? copiarEnlaceSeccion(secSub) : (navigator.clipboard && navigator.clipboard.writeText(construirEnlaceSeccion(secSub.token_acceso)))"
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                  </svg>
+                </button>
+              </div>
             </div>
-          </div>
+          </article>
         </div>
       </div>
-    </div>
+    </section>
   </div>
 </div>
