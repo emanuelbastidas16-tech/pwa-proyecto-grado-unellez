@@ -24,7 +24,9 @@ window.ModuloGobernanza = {
       cargandoGobernanza: false,
       procesandoRolDocenteId: null,
       filtroBusquedaDocente: '',
-      cargoExtraSeleccionado: {}
+      cargoExtraSeleccionado: {},
+      mostrarModalCrearPeriodo: false,
+      mostrarTodosPeriodosSubprograma: false
     };
   },
 
@@ -64,6 +66,13 @@ window.ModuloGobernanza = {
         return this.todosDocentes.filter(d => idsConRol.has(d.id));
       }
       return this.todosDocentes;
+    },
+    periodosVisiblesSubprograma() {
+      const lista = Array.isArray(this.periodosAcademicos) ? this.periodosAcademicos : [];
+      if (this.mostrarTodosPeriodosSubprograma || lista.length <= 4) {
+        return lista;
+      }
+      return lista.slice(0, 4);
     },
     seccionesDelPeriodoSubprograma() {
       if (!this.periodoSubprogramaId) return this.seccionesSubprograma;
@@ -273,6 +282,23 @@ window.ModuloGobernanza = {
       this.procesandoRolDocenteId = null;
       this.filtroBusquedaDocente = '';
       this.cargoExtraSeleccionado = {};
+    },
+
+    abrirModalCrearPeriodo() {
+      this.mostrarModalCrearPeriodo = true;
+    },
+
+    cerrarModalCrearPeriodo() {
+      if (this.creandoPeriodo) return;
+      this.mostrarModalCrearPeriodo = false;
+    },
+
+    async confirmarCrearPeriodoModal() {
+      if (!this.nuevoCodigoPeriodo || this.creandoPeriodo) return;
+      await this.crearPeriodoAcademico();
+      if (!this.errorGobernanza && !this.errorDocente) {
+        this.mostrarModalCrearPeriodo = false;
+      }
     },
 
     etiquetaCargoSegura(cargo) {

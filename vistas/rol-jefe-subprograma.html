@@ -84,70 +84,172 @@
   <div v-else class="subprograma-stack">
     <!-- 1. PERÍODOS ACADÉMICOS -->
     <section class="panel-box-modern subprograma-card">
-      <div class="subprograma-card-head">
-        <span class="icon-badge-md">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="4" width="18" height="18" rx="2"></rect>
-            <line x1="16" y1="2" x2="16" y2="6"></line>
-            <line x1="8" y1="2" x2="8" y2="6"></line>
-            <line x1="3" y1="10" x2="21" y2="10"></line>
-          </svg>
-        </span>
-        <div>
-          <h4 class="subprograma-card-title">1. Períodos académicos</h4>
-          <p class="subtitle subprograma-card-desc">Crea nuevos períodos y define el período de trabajo.</p>
-        </div>
-      </div>
-
-      <div class="subprograma-period-grid">
-        <div class="field no-margin">
-          <label for="nuevoCodigoPeriodo">Nuevo período (ej. 2026-II / 2027-I)</label>
-          <input
-            id="nuevoCodigoPeriodo"
-            type="text"
-            class="form-control"
-            v-model.trim="nuevoCodigoPeriodo"
-            placeholder="Ej. 2027-I"
-          />
+      <div class="periods-card-header">
+        <div class="subprograma-card-head no-margin">
+          <span class="icon-badge-md">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+          </span>
+          <div>
+            <div class="periods-title-row">
+              <h4 class="subprograma-card-title">Períodos académicos</h4>
+              <span class="count-chip">{{ periodosAcademicos.length }}</span>
+            </div>
+            <p class="subtitle subprograma-card-desc">
+              Administra los ciclos académicos de tu subprograma.
+            </p>
+          </div>
         </div>
 
         <button
           type="button"
-          class="btn btn-success subprograma-inline-btn"
+          class="btn btn-secondary periods-create-btn"
           :disabled="creandoPeriodo"
-          @click="crearPeriodoAcademico"
+          @click="abrirModalCrearPeriodo()"
         >
-          {{ creandoPeriodo ? 'Creando...' : '+ Crear período' }}
+          <span>+</span>
+          <span>Crear período</span>
         </button>
-
-        <div class="field no-margin">
-          <label for="periodoSubprogramaSelect">Período académico activo de trabajo</label>
-          <select id="periodoSubprogramaSelect" class="form-control" v-model="periodoSubprogramaId">
-            <option v-for="per in periodosAcademicos" :key="per.id" :value="per.id">
-              {{ per.codigo }} {{ per.activo ? '(Activo)' : '(Inactivo)' }}
-            </option>
-          </select>
-        </div>
       </div>
 
-      <div v-if="periodosAcademicos.length > 0" class="subprograma-periods-strip">
-        <span
-          v-for="per in periodosAcademicos"
+      <div v-if="periodosAcademicos.length === 0" class="info-list">
+        <p class="subtitle no-margin">Aún no hay períodos académicos registrados.</p>
+      </div>
+
+      <div v-else class="periods-grid">
+        <article
+          v-for="per in periodosVisiblesSubprograma"
           :key="per.id"
-          class="subprograma-period-chip"
-          :class="per.activo ? 'is-active' : 'is-inactive'"
+          class="period-tile"
+          :class="{
+            'is-active': per.activo,
+            'is-selected': Number(per.id) === Number(periodoSubprogramaId)
+          }"
+          @click="periodoSubprogramaId = per.id"
         >
-          <span>{{ per.codigo }} · {{ per.activo ? 'Activo' : 'Inactivo' }}</span>
-          <button
-            v-if="!per.activo"
-            type="button"
-            class="subprograma-activate-btn"
-            :disabled="actualizandoPeriodoId === per.id"
-            @click="alternarEstadoPeriodo(per)"
-          >
-            {{ actualizandoPeriodoId === per.id ? '...' : 'Activar' }}
-          </button>
+          <div class="period-tile-top">
+            <span class="period-tile-icon" :class="{ 'is-active': per.activo }" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+            </span>
+
+            <span class="period-status-badge" :class="per.activo ? 'is-active' : 'is-inactive'">
+              <span class="period-status-dot" aria-hidden="true"></span>
+              {{ per.activo ? 'Activo' : 'Inactivo' }}
+            </span>
+          </div>
+
+          <div class="period-tile-code">{{ per.codigo }}</div>
+
+          <div class="period-tile-footer">
+            <span v-if="per.activo" class="period-active-label">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <span>Período activo</span>
+            </span>
+
+            <button
+              v-else
+              type="button"
+              class="period-activate-link"
+              :disabled="actualizandoPeriodoId === per.id"
+              @click.stop="alternarEstadoPeriodo(per)"
+            >
+              <span>{{ actualizandoPeriodoId === per.id ? 'Activando...' : 'Activar período' }}</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </article>
+      </div>
+
+      <div class="periods-card-footer">
+        <span class="periods-rule-note">
+          <span class="periods-rule-dot" aria-hidden="true"></span>
+          <span>Solo un período puede estar activo a la vez.</span>
         </span>
+
+        <button
+          v-if="periodosAcademicos.length > 4"
+          type="button"
+          class="inline-link-btn"
+          @click="mostrarTodosPeriodosSubprograma = !mostrarTodosPeriodosSubprograma"
+        >
+          <span>{{ mostrarTodosPeriodosSubprograma ? 'Ver menos' : 'Ver todos los períodos' }}</span>
+          <span aria-hidden="true">{{ mostrarTodosPeriodosSubprograma ? '↑' : '→' }}</span>
+        </button>
+      </div>
+
+      <!-- MODAL: CREAR PERÍODO ACADÉMICO -->
+      <div
+        v-if="mostrarModalCrearPeriodo"
+        class="period-modal-backdrop"
+        @click.self="cerrarModalCrearPeriodo()"
+      >
+        <div class="period-modal-card" role="dialog" aria-modal="true" aria-labelledby="tituloModalPeriodo">
+          <button
+            type="button"
+            class="period-modal-close"
+            aria-label="Cerrar"
+            @click="cerrarModalCrearPeriodo()"
+          >
+            ×
+          </button>
+
+          <span class="icon-badge-md period-modal-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+          </span>
+
+          <h3 id="tituloModalPeriodo" class="period-modal-title">Crear período académico</h3>
+          <p class="subtitle period-modal-subtitle">
+            Organiza un nuevo ciclo académico para tu subprograma.
+          </p>
+
+          <div class="field period-modal-field">
+            <label for="nuevoCodigoPeriodo">Código del período</label>
+            <input
+              id="nuevoCodigoPeriodo"
+              type="text"
+              class="form-control"
+              v-model.trim="nuevoCodigoPeriodo"
+              placeholder="Ej. 2027-I"
+              @keyup.enter="confirmarCrearPeriodoModal()"
+            />
+            <small class="period-modal-hint">Formato: AAAA-I o AAAA-II. Se creará como inactivo.</small>
+          </div>
+
+          <div class="period-modal-actions">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              :disabled="creandoPeriodo"
+              @click="cerrarModalCrearPeriodo()"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              class="btn btn-primary"
+              :disabled="creandoPeriodo || !nuevoCodigoPeriodo"
+              @click="confirmarCrearPeriodoModal()"
+            >
+              {{ creandoPeriodo ? 'Creando...' : 'Crear período' }}
+            </button>
+          </div>
+        </div>
       </div>
     </section>
 
