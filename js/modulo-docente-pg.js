@@ -5,6 +5,7 @@ window.ModuloDocentePG = {
       fechasLimiteEdicion: {},
       editandoFechaSeccionId: null,
       guardandoFechaSeccionId: null,
+      seccionCopiadaId: null,
       propuestasPrimerFiltro: [],
       seccionSeleccionadaId: null,
       estudianteSeleccionadoId: null,
@@ -77,6 +78,51 @@ window.ModuloDocentePG = {
     alternarVotacionesPropuesta(propuestaId) {
       this.votacionesAbiertasPropuesta[propuestaId] =
         !this.votacionesAbiertasPropuesta[propuestaId];
+    },
+
+    async copiarEnlaceSeccion(seccion) {
+      const enlace = this.construirEnlaceSeccion(seccion?.token_acceso);
+      if (!enlace) return;
+
+      let copiado = false;
+
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(enlace);
+          copiado = true;
+        } catch (err) {
+          copiado = false;
+        }
+      }
+
+      if (!copiado) {
+        try {
+          const inputTemp = document.createElement('input');
+          inputTemp.value = enlace;
+          inputTemp.setAttribute('readonly', '');
+          inputTemp.style.position = 'fixed';
+          inputTemp.style.opacity = '0';
+          document.body.appendChild(inputTemp);
+          inputTemp.select();
+          inputTemp.setSelectionRange(0, enlace.length);
+          copiado = document.execCommand('copy');
+          document.body.removeChild(inputTemp);
+        } catch (err) {
+          copiado = false;
+        }
+      }
+
+      if (copiado) {
+        this.seccionCopiadaId = seccion.id;
+        this.mensajeDocenteOk = `Enlace de la sección ${seccion.codigo_seccion} copiado al portapapeles.`;
+        setTimeout(() => {
+          if (this.seccionCopiadaId === seccion.id) {
+            this.seccionCopiadaId = null;
+          }
+        }, 2000);
+      } else {
+        this.errorDocente = 'No se pudo copiar automáticamente. Selecciona el enlace y cópialo manualmente.';
+      }
     },
 
     enviarEnlacePorWhatsapp(seccion) {
@@ -485,13 +531,11 @@ window.ModuloDocentePG = {
           return;
         }
 
-        // Actualización local inmediata: evita desmontar el cuadro ni mostrar "Cargando..."
         this.propuestasPrimerFiltro = this.propuestasPrimerFiltro.filter(
           p => Number(p.id) !== Number(propuesta.id)
         );
         this.observacionesDocente[propuesta.id] = '';
 
-        // Si el estudiante ya no tiene propuestas pendientes en la sección, cerramos solo su acordeón
         const aunTienePendientes = this.estudiantesDeSeccionSeleccionada.some(
           est => est.estudiante_id === propuesta.estudiante_id
         );
@@ -504,7 +548,6 @@ window.ModuloDocentePG = {
             ? `La propuesta "${propuesta.titulo}" fue enviada a Comisión (Segundo Filtro).`
             : `La propuesta "${propuesta.titulo}" fue rechazada con su motivo para el alumno.`;
 
-        // Sincronización silenciosa en segundo plano (sin spinner bloqueante)
         await this.cargarPropuestasPrimerFiltroDocente({ silencioso: true });
         if (this.esDocenteComision && typeof this.cargarPropuestasComision === 'function') {
           await this.cargarPropuestasComision();
