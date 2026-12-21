@@ -95,11 +95,8 @@
             </svg>
           </span>
           <div>
-            <div class="periods-title-row">
-              <h4 class="subprograma-card-title">Períodos académicos</h4>
-              <span class="count-chip">{{ periodosAcademicos.length }}</span>
-            </div>
-            <p class="subtitle subprograma-card-desc">
+            <h4 class="periods-heading-title">Períodos académicos</h4>
+            <p class="periods-heading-desc">
               Administra los ciclos académicos de tu subprograma.
             </p>
           </div>
@@ -107,7 +104,7 @@
 
         <button
           type="button"
-          class="btn btn-secondary periods-create-btn"
+          class="btn btn-primary periods-create-btn"
           :disabled="creandoPeriodo"
           @click="abrirModalCrearPeriodo()"
         >
@@ -150,17 +147,17 @@
           <div class="period-tile-code">{{ per.codigo }}</div>
 
           <div class="period-tile-footer">
-            <span v-if="per.activo" class="period-active-label">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <div v-if="per.activo" class="period-active-banner">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                 <polyline points="20 6 9 17 4 12"></polyline>
               </svg>
               <span>Período activo</span>
-            </span>
+            </div>
 
             <button
               v-else
               type="button"
-              class="period-activate-link"
+              class="period-activate-rect-btn"
               :disabled="actualizandoPeriodoId === per.id"
               @click.stop="alternarEstadoPeriodo(per)"
             >
@@ -180,7 +177,7 @@
         <button
           v-if="periodosAcademicos.length > 4"
           type="button"
-          class="inline-link-btn"
+          class="btn btn-secondary btn-sm periods-toggle-btn"
           @click="mostrarTodosPeriodosSubprograma = !mostrarTodosPeriodosSubprograma"
         >
           <span>{{ mostrarTodosPeriodosSubprograma ? 'Ver menos' : 'Ver todos los períodos' }}</span>
@@ -252,6 +249,7 @@
         </div>
       </div>
     </section>
+    
 
     <!-- 2. ROLES OPERATIVOS DE DOCENTES -->
     <section class="panel-box-modern subprograma-card">

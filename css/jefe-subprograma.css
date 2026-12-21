@@ -197,10 +197,25 @@
 .periods-card-header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
   flex-wrap: wrap;
   margin-bottom: 16px;
+}
+
+.periods-heading-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--color-primary);
+  line-height: 1.2;
+}
+
+.periods-heading-desc {
+  margin: 4px 0 0 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #334155;
 }
 
 .periods-title-row {
@@ -211,18 +226,20 @@
 }
 
 .periods-create-btn {
-  background: var(--color-surface);
-  border-color: var(--color-border);
-  color: var(--color-text);
+  background: linear-gradient(135deg, #1d4ed8 0%, #0f3d6e 100%);
+  border: 1px solid #1e40af;
+  color: #ffffff;
   border-radius: 10px;
-  padding: 9px 14px;
+  padding: 10px 16px;
   font-weight: 700;
+  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.24);
 }
 
 .periods-create-btn:hover:not(:disabled) {
-  background: var(--color-accent-soft);
-  border-color: #93c5fd;
-  color: var(--color-primary);
+  background: linear-gradient(135deg, #1e40af 0%, #0b2d52 100%);
+  border-color: #1e3a8a;
+  color: #ffffff;
+  transform: translateY(-1px);
 }
 
 .periods-grid {
@@ -235,10 +252,11 @@
   background: var(--color-surface);
   border: 1.5px solid var(--color-border);
   border-radius: 14px;
-  padding: 16px;
+  padding: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 0;
   cursor: pointer;
   transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
@@ -259,7 +277,15 @@
   border-color: #60a5fa;
 }
 
+.period-tile-top,
+.period-tile-code {
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
 .period-tile-top {
+  padding-top: 16px;
+  margin-bottom: 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -316,43 +342,49 @@
   color: var(--color-text);
   letter-spacing: -0.02em;
   line-height: 1.15;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--color-border-light);
+  padding-bottom: 14px;
 }
 
 .period-tile-footer {
   margin-top: auto;
   display: flex;
-  align-items: center;
-  min-height: 24px;
+  align-items: stretch;
+  border-top: 1px solid #bfdbfe;
 }
 
-.period-active-label {
+.period-active-banner {
+  width: 100%;
+  padding: 11px 16px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.84rem;
-  font-weight: 700;
-  color: #15803d;
+  justify-content: center;
+  gap: 7px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: #14532d;
+  background: #dcfce7;
 }
 
-.period-activate-link {
-  background: none;
-  border: none;
-  padding: 0;
+.period-activate-rect-btn {
   width: 100%;
+  padding: 11px 16px;
+  border: none;
+  background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+  color: #0f3d6e;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 800;
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
-  font-family: inherit;
-  font-size: 0.84rem;
-  font-weight: 700;
-  color: var(--color-primary);
+  gap: 8px;
   cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.period-activate-link:hover:not(:disabled) {
-  color: var(--color-accent);
+.period-activate-rect-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #1d4ed8 0%, #0f3d6e 100%);
+  color: #ffffff;
 }
 
 .periods-card-footer {
@@ -382,6 +414,22 @@
   flex-shrink: 0;
 }
 
+.periods-toggle-btn {
+  border-radius: 10px;
+  border-color: #93c5fd;
+  background: #eff6ff;
+  color: #0f3d6e;
+  font-weight: 700;
+  padding: 8px 14px;
+}
+
+.periods-toggle-btn:hover:not(:disabled) {
+  background: #dbeafe;
+  border-color: #2563eb;
+  color: #1e3a8a;
+}
+
+/* Modal crear período */
 .period-modal-backdrop {
   position: fixed;
   inset: 0;
@@ -494,17 +542,29 @@
     width: 100%;
   }
 
+  .periods-heading-title {
+    font-size: 1.12rem;
+  }
+
   .periods-grid {
     gap: 10px;
   }
 
-  .period-tile {
-    padding: 13px;
-    border-radius: 12px;
+  .period-tile-top,
+  .period-tile-code {
+    padding-left: 13px;
+    padding-right: 13px;
   }
 
   .period-tile-code {
     font-size: 1.22rem;
+    padding-bottom: 12px;
+  }
+
+  .period-activate-rect-btn,
+  .period-active-banner {
+    padding: 10px 13px;
+    font-size: 0.82rem;
   }
 
   .period-modal-backdrop {
