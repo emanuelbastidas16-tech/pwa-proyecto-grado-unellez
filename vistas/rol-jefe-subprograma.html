@@ -15,7 +15,7 @@
       <h2 class="panel-hero-title">Panel de Gestión — Jefe de Subprograma</h2>
       <p class="subtitle panel-hero-desc">
         Gestiona los períodos académicos, asigna roles operativos (docentes de proyecto de grado, docentes de trabajo
-        de grado y miembros de comisión/jurado) y crea o reasigna secciones con su enlace de inscripción.
+        de grado y miembros de comisión/jurado) y crea o reasigna secciones en el período.
       </p>
     </div>
   </div>
@@ -607,10 +607,7 @@
             </svg>
           </span>
           <div>
-            <div class="periods-title-row">
-              <h4 class="periods-heading-title">Secciones</h4>
-              <span class="count-chip">{{ (seccionesDelPeriodoSubprograma || []).length }}</span>
-            </div>
+            <h4 class="periods-heading-title">Secciones</h4>
             <p class="periods-heading-desc">
               Conecta a cada docente de proyecto con su sección en el período seleccionado.
             </p>
@@ -619,7 +616,7 @@
 
         <button
           type="button"
-          class="btn btn-success sections-create-btn"
+          class="btn btn-primary periods-create-btn sections-create-btn"
           :disabled="guardandoSeccionSubprograma || !periodoSubprogramaId"
           @click="abrirModalCrearSeccion()"
         >
@@ -670,12 +667,7 @@
             </div>
           </div>
 
-          <div class="section-modern-footer">
-            <span class="section-modern-status">
-              <span class="section-modern-dot" aria-hidden="true"></span>
-              <span>Período {{ obtenerPeriodoCodigoPorId(secSub.periodo_id) || 'activo' }}</span>
-            </span>
-
+          <div class="section-modern-footer section-modern-footer-end">
             <button
               type="button"
               class="section-modern-reassign-btn"
@@ -814,8 +806,13 @@
                 v-model="reasignacionDocenteSeccion[seccionModalReasignar.id]"
                 class="form-control"
               >
-                <option v-for="doc in todosDocentes" :key="doc.id" :value="doc.id">
-                  {{ doc.nombre }} {{ doc.apellido }}
+                <option value="">Selecciona un docente de Proyecto de Grado...</option>
+                <option
+                  v-for="doc in docentesProyectoGradoDisponibles"
+                  :key="doc.id"
+                  :value="doc.id"
+                >
+                  {{ doc.nombre }} {{ doc.apellido }} (C.I. {{ doc.cedula }})
                 </option>
               </select>
             </div>
