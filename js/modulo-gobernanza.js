@@ -30,7 +30,9 @@ window.ModuloGobernanza = {
       filtroCargoDocente: 'todos',
       paginaDocentesGobernanza: 1,
       tamanoPaginaDocentesGobernanza: 5,
-      docenteModalCargos: null
+      docenteModalCargos: null,
+      mostrarModalCrearSeccion: false,
+      seccionModalReasignar: null
     };
   },
 
@@ -351,6 +353,8 @@ window.ModuloGobernanza = {
       this.procesandoRolDocenteId = null;
       this.filtroBusquedaDocente = '';
       this.cargoExtraSeleccionado = {};
+      this.mostrarModalCrearSeccion = false;
+      this.seccionModalReasignar = null;
     },
 
     abrirModalCrearPeriodo() {
@@ -842,7 +846,57 @@ window.ModuloGobernanza = {
         this.guardandoSeccionSubprograma = false;
       }
     },
+    abrirModalCrearSeccion() {
+      this.errorDocente = '';
+      this.mostrarModalCrearSeccion = true;
+    },
 
+    cerrarModalCrearSeccion() {
+      if (this.guardandoSeccionSubprograma) return;
+      this.mostrarModalCrearSeccion = false;
+    },
+
+    async confirmarCrearSeccionModal() {
+      if (this.guardandoSeccionSubprograma) return;
+      await this.crearSeccionSubprograma();
+      if (!this.errorDocente) {
+        this.mostrarModalCrearSeccion = false;
+      }
+    },
+
+    abrirModalReasignarSeccion(seccion) {
+      if (!seccion) return;
+      this.errorDocente = '';
+      this.reasignacionDocenteSeccion[seccion.id] = seccion.docente_id;
+      this.seccionModalReasignar = seccion;
+    },
+
+    cerrarModalReasignarSeccion() {
+      if (this.actualizandoSeccionId) return;
+      this.seccionModalReasignar = null;
+    },
+
+    async confirmarReasignarSeccionModal() {
+      if (!this.seccionModalReasignar || this.actualizandoSeccionId) return;
+      const seccionActual = this.seccionModalReasignar;
+      await this.reasignarDocenteSeccion(seccionActual);
+      if (!this.errorDocente) {
+        this.seccionModalReasignar = null;
+      }
+    },
+
+    obtenerInicialesDocente(docenteId) {
+      const doc = (this.todosDocentes || []).find(d => d.id === docenteId);
+      if (!doc) return 'D';
+      const iniciales = `${(doc.nombre || '')[0] || ''}${(doc.apellido || '')[0] || ''}`.trim();
+      return iniciales || 'D';
+    },
+
+    obtenerPeriodoCodigoPorId(periodoId) {
+      const per = (this.periodosAcademicos || []).find(p => Number(p.id) === Number(periodoId));
+      return per?.codigo || (this.periodoSubprogramaActual ? this.periodoSubprogramaActual.codigo : '');
+    },
+    
     async reasignarDocenteSeccion(seccion) {
       this.errorDocente = '';
       this.mensajeDocenteOk = '';

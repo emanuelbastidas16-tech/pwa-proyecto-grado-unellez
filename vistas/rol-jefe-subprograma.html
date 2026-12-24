@@ -598,142 +598,247 @@
 
     <!-- 3. CREAR Y REASIGNAR SECCIONES -->
     <section class="panel-box-modern subprograma-card">
-      <div class="subprograma-card-head">
-        <span class="icon-badge-md">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
-            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
-          </svg>
-        </span>
-        <div>
-          <h4 class="subprograma-card-title">3. Crear y asignar secciones</h4>
-          <p class="subtitle subprograma-card-desc">
-            Registra nuevas secciones, asigna su docente y comparte el enlace de inscripción.
-          </p>
-        </div>
-      </div>
-
-      <div class="subprograma-create-grid">
-        <div class="field no-margin">
-          <label for="codigoNuevaSeccion">Código / Nombre de sección</label>
-          <input
-            id="codigoNuevaSeccion"
-            type="text"
-            class="form-control"
-            v-model.trim="formNuevaSeccion.codigo_seccion"
-            placeholder="Ej. Sección A / M01"
-          />
-        </div>
-
-        <div class="field no-margin">
-          <label for="docenteNuevaSeccion">Docente de Proyecto de Grado</label>
-          <select id="docenteNuevaSeccion" class="form-control" v-model="formNuevaSeccion.docente_id">
-            <option value="">Selecciona un docente...</option>
-            <option v-for="doc in docentesProyectoGradoDisponibles" :key="doc.id" :value="doc.id">
-              {{ doc.nombre }} {{ doc.apellido }} (C.I. {{ doc.cedula }})
-            </option>
-          </select>
-        </div>
-
-        <div class="field no-margin">
-          <label for="fechaLimiteNuevaSeccion">Fecha límite (opcional)</label>
-          <input
-            id="fechaLimiteNuevaSeccion"
-            type="datetime-local"
-            class="form-control"
-            v-model="formNuevaSeccion.fecha_limite"
-          />
+      <div class="sections-head-bar">
+        <div class="subprograma-card-head no-margin">
+          <span class="icon-badge-md">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+            </svg>
+          </span>
+          <div>
+            <div class="periods-title-row">
+              <h4 class="periods-heading-title">Secciones</h4>
+              <span class="count-chip">{{ (seccionesDelPeriodoSubprograma || []).length }}</span>
+            </div>
+            <p class="periods-heading-desc">
+              Conecta a cada docente de proyecto con su sección en el período seleccionado.
+            </p>
+          </div>
         </div>
 
         <button
           type="button"
-          class="btn btn-success subprograma-inline-btn"
+          class="btn btn-success sections-create-btn"
           :disabled="guardandoSeccionSubprograma || !periodoSubprogramaId"
-          @click="crearSeccionSubprograma"
+          @click="abrirModalCrearSeccion()"
         >
-          {{ guardandoSeccionSubprograma ? 'Creando...' : '+ Crear sección' }}
+          <span>+</span>
+          <span>Crear sección</span>
         </button>
       </div>
 
-      <div class="subprograma-sections-block">
-        <div class="section-toolbar-title subprograma-sections-title">
-          <span>Secciones en el período seleccionado</span>
-          <span class="count-chip">{{ (seccionesDelPeriodoSubprograma || []).length }}</span>
-        </div>
+      <div v-if="seccionesDelPeriodoSubprograma.length === 0" class="info-list">
+        <p class="subtitle no-margin">Aún no hay secciones creadas en este período.</p>
+      </div>
 
-        <div v-if="seccionesDelPeriodoSubprograma.length === 0" class="info-list">
-          <p class="subtitle no-margin">Aún no hay secciones creadas en este período.</p>
-        </div>
-
-        <div v-else class="sections-grid subprograma-sections-grid">
-          <article
-            v-for="secSub in seccionesDelPeriodoSubprograma"
-            :key="'secsub_' + secSub.id"
-            class="section-card subprograma-section-card"
-          >
-            <div class="section-card-header">
-              <div class="section-card-identity">
-                <span class="icon-badge-md">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                    <circle cx="9" cy="7" r="4"></circle>
-                  </svg>
-                </span>
-                <div>
-                  <h5 class="section-card-title">{{ secSub.codigo_seccion }}</h5>
-                  <p class="section-card-period">
-                    Docente actual: <strong>{{ obtenerNombreDocentePorId(secSub.docente_id) }}</strong>
-                  </p>
-                </div>
-              </div>
+      <div v-else class="sections-cards-grid">
+        <article
+          v-for="secSub in seccionesDelPeriodoSubprograma"
+          :key="'secsub_' + secSub.id"
+          class="section-modern-card"
+        >
+          <div class="section-modern-top">
+            <div class="section-modern-identity">
+              <span class="section-modern-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                  <polyline points="2 17 12 22 22 17"></polyline>
+                  <polyline points="2 12 12 17 22 12"></polyline>
+                </svg>
+              </span>
+              <h5 class="section-modern-code">{{ secSub.codigo_seccion }}</h5>
             </div>
 
-            <div class="subprograma-reassign-row">
+            <span class="section-modern-period-badge">
+              {{ obtenerPeriodoCodigoPorId(secSub.periodo_id) }}
+            </span>
+          </div>
+
+          <div class="section-modern-teacher-block">
+            <span class="section-modern-label">DOCENTE ASIGNADO</span>
+            <div class="section-modern-teacher-row">
+              <span class="student-initials section-modern-avatar">
+                {{ obtenerInicialesDocente(secSub.docente_id) }}
+              </span>
+              <div class="section-modern-teacher-copy">
+                <strong class="section-modern-teacher-name">
+                  {{ obtenerNombreDocentePorId(secSub.docente_id) }}
+                </strong>
+                <span class="section-modern-teacher-role">Docente de Proyecto de Grado</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-modern-footer">
+            <span class="section-modern-status">
+              <span class="section-modern-dot" aria-hidden="true"></span>
+              <span>Período {{ obtenerPeriodoCodigoPorId(secSub.periodo_id) || 'activo' }}</span>
+            </span>
+
+            <button
+              type="button"
+              class="section-modern-reassign-btn"
+              :disabled="actualizandoSeccionId === secSub.id"
+              @click="abrirModalReasignarSeccion(secSub)"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="8.5" cy="7" r="4"></circle>
+                <polyline points="17 11 19 13 23 9"></polyline>
+              </svg>
+              <span>Reasignar</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </article>
+      </div>
+
+      <!-- MODAL: CREAR SECCIÓN -->
+      <div
+        v-if="mostrarModalCrearSeccion"
+        class="period-modal-backdrop"
+        @click.self="cerrarModalCrearSeccion()"
+      >
+        <div class="period-modal-card roles-modal-card" role="dialog" aria-modal="true" aria-labelledby="tituloModalCrearSeccion">
+          <button
+            type="button"
+            class="period-modal-close"
+            aria-label="Cerrar"
+            @click="cerrarModalCrearSeccion()"
+          >
+            ×
+          </button>
+
+          <div class="roles-modal-header">
+            <span class="section-modern-icon section-modal-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                <polyline points="2 17 12 22 22 17"></polyline>
+                <polyline points="2 12 12 17 22 12"></polyline>
+              </svg>
+            </span>
+            <div class="roles-modal-identity">
+              <h3 id="tituloModalCrearSeccion" class="period-modal-title no-margin">Crear sección</h3>
+              <p class="subtitle no-margin roles-modal-meta">
+                Gestiona la sección en el período {{ periodoSubprogramaActual ? periodoSubprogramaActual.codigo : '' }}.
+              </p>
+            </div>
+          </div>
+
+          <div class="section-modal-body">
+            <div class="field">
+              <label for="codigoNuevaSeccion">Código de sección</label>
+              <input
+                id="codigoNuevaSeccion"
+                type="text"
+                class="form-control"
+                v-model.trim="formNuevaSeccion.codigo_seccion"
+                placeholder="Ej. SEC-02 / M01"
+                @keyup.enter="confirmarCrearSeccionModal()"
+              />
+              <small class="period-modal-hint">Un código único para identificar la sección.</small>
+            </div>
+
+            <div class="field no-margin">
+              <label for="docenteNuevaSeccion">Docente de Proyecto de Grado</label>
+              <select id="docenteNuevaSeccion" class="form-control" v-model="formNuevaSeccion.docente_id">
+                <option value="">Selecciona un docente...</option>
+                <option v-for="doc in docentesProyectoGradoDisponibles" :key="doc.id" :value="doc.id">
+                  {{ doc.nombre }} {{ doc.apellido }} (C.I. {{ doc.cedula }})
+                </option>
+              </select>
+            </div>
+          </div>
+
+          <div class="period-modal-actions roles-modal-footer">
+            <button
+              type="button"
+              class="btn roles-modal-done-btn"
+              :disabled="guardandoSeccionSubprograma"
+              @click="cerrarModalCrearSeccion()"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              class="btn btn-success roles-modal-action-btn"
+              :disabled="guardandoSeccionSubprograma || !periodoSubprogramaId || !formNuevaSeccion.codigo_seccion || !formNuevaSeccion.docente_id"
+              @click="confirmarCrearSeccionModal()"
+            >
+              {{ guardandoSeccionSubprograma ? 'Creando...' : 'Crear sección' }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL: REASIGNAR DOCENTE A SECCIÓN -->
+      <div
+        v-if="seccionModalReasignar"
+        class="period-modal-backdrop"
+        @click.self="cerrarModalReasignarSeccion()"
+      >
+        <div class="period-modal-card roles-modal-card" role="dialog" aria-modal="true" aria-labelledby="tituloModalReasignarSeccion">
+          <button
+            type="button"
+            class="period-modal-close"
+            aria-label="Cerrar"
+            @click="cerrarModalReasignarSeccion()"
+          >
+            ×
+          </button>
+
+          <div class="roles-modal-header">
+            <span class="section-modern-icon section-modal-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                <polyline points="2 17 12 22 22 17"></polyline>
+                <polyline points="2 12 12 17 22 12"></polyline>
+              </svg>
+            </span>
+            <div class="roles-modal-identity">
+              <h3 id="tituloModalReasignarSeccion" class="period-modal-title no-margin">
+                Reasignar sección {{ seccionModalReasignar.codigo_seccion }}
+              </h3>
+              <p class="subtitle no-margin roles-modal-meta">
+                Gestiona la sección en el período {{ obtenerPeriodoCodigoPorId(seccionModalReasignar.periodo_id) }}.
+              </p>
+            </div>
+          </div>
+
+          <div class="section-modal-body">
+            <div class="field no-margin">
+              <label for="selectReasignarSeccion">Docente de Proyecto de Grado</label>
               <select
-                v-model="reasignacionDocenteSeccion[secSub.id]"
-                class="form-control subprograma-reassign-select"
+                id="selectReasignarSeccion"
+                v-model="reasignacionDocenteSeccion[seccionModalReasignar.id]"
+                class="form-control"
               >
                 <option v-for="doc in todosDocentes" :key="doc.id" :value="doc.id">
                   {{ doc.nombre }} {{ doc.apellido }}
                 </option>
               </select>
-
-              <button
-                type="button"
-                class="btn btn-secondary btn-sm"
-                :disabled="actualizandoSeccionId === secSub.id"
-                @click="reasignarDocenteSeccion(secSub)"
-              >
-                {{ actualizandoSeccionId === secSub.id ? 'Guardando...' : 'Reasignar docente' }}
-              </button>
             </div>
+          </div>
 
-            <div v-if="secSub.token_acceso">
-              <label class="invite-link-label">
-                <span>Enlace de inscripción</span>
-              </label>
-              <div class="invite-link-box">
-                <input
-                  type="text"
-                  readonly
-                  :value="construirEnlaceSeccion(secSub.token_acceso)"
-                  class="form-control invite-link-input"
-                  @focus="$event.target.select()"
-                />
-                <button
-                  type="button"
-                  class="copy-icon-btn"
-                  title="Copiar enlace"
-                  @click="typeof copiarEnlaceSeccion === 'function' ? copiarEnlaceSeccion(secSub) : (navigator.clipboard && navigator.clipboard.writeText(construirEnlaceSeccion(secSub.token_acceso)))"
-                >
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="9" y="9" width="13" height="13" rx="2"></rect>
-                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                  </svg>
-                </button>
-              </div>
-            </div>
-          </article>
+          <div class="period-modal-actions roles-modal-footer">
+            <button
+              type="button"
+              class="btn roles-modal-done-btn"
+              :disabled="actualizandoSeccionId === seccionModalReasignar.id"
+              @click="cerrarModalReasignarSeccion()"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              class="btn btn-primary roles-modal-action-btn"
+              :disabled="actualizandoSeccionId === seccionModalReasignar.id"
+              @click="confirmarReasignarSeccionModal()"
+            >
+              {{ actualizandoSeccionId === seccionModalReasignar.id ? 'Guardando...' : 'Guardar reasignación' }}
+            </button>
+          </div>
         </div>
       </div>
     </section>
