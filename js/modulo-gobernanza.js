@@ -414,7 +414,57 @@ window.ModuloGobernanza = {
       this.filtroCargoDocente = filtro;
       this.paginaDocentesGobernanza = 1;
     },
+    obtenerTitulosDocente(docente) {
+      if (!docente || typeof docente !== 'object') return [];
 
+      const candidatos = [
+        docente.titulos_academicos,
+        docente.titulos,
+        docente.formacion_academica,
+        docente.estudios,
+        docente.grado_academico,
+        docente.nivel_academico
+      ];
+
+      const valor = candidatos.find(v => {
+        if (Array.isArray(v)) return v.length > 0;
+        if (typeof v === 'string') return v.trim().length > 0;
+        return false;
+      });
+
+      if (!valor) return [];
+
+      if (Array.isArray(valor)) {
+        return valor
+          .map(item => {
+            if (typeof item === 'string') return item.trim();
+            if (item && typeof item === 'object') {
+              return String(item.titulo || item.nombre || item.grado || '').trim();
+            }
+            return '';
+          })
+          .filter(Boolean);
+      }
+
+      const texto = String(valor).trim();
+      if ((texto.startsWith('[') && texto.endsWith(']')) || (texto.startsWith('{') && texto.endsWith('}'))) {
+        try {
+          const parsed = JSON.parse(texto);
+          if (Array.isArray(parsed)) {
+            return parsed
+              .map(item => (typeof item === 'string' ? item.trim() : String(item?.titulo || item?.nombre || '').trim()))
+              .filter(Boolean);
+          }
+        } catch (_) {
+          // Si no es JSON válido, caer al separador de texto
+        }
+      }
+
+      return texto
+        .split(/\s*[;|•\n]+\s*|\s*,\s*(?=[A-ZÁÉÍÓÚÑ])/)
+        .map(t => t.trim())
+        .filter(Boolean);
+    },
     cambiarPaginaDocentesGobernanza(delta) {
       const siguiente = this.paginaDocentesGobernanza + delta;
       if (siguiente >= 1 && siguiente <= this.totalPaginasDocentesGobernanza) {

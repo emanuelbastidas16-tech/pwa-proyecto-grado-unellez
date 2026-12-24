@@ -386,6 +386,16 @@
               <div class="roles-docente-meta">
                 <strong class="subprograma-teacher-name">{{ doc.nombre }} {{ doc.apellido }}</strong>
                 <span class="subtitle subprograma-teacher-ci">C.I. {{ doc.cedula }}</span>
+                <div v-if="obtenerTitulosDocente(doc).length > 0" class="roles-titles-list">
+                  <span
+                    v-for="(titulo, idx) in obtenerTitulosDocente(doc)"
+                    :key="doc.id + '_tit_' + idx"
+                    class="roles-title-chip"
+                    :title="titulo"
+                  >
+                    {{ titulo }}
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -470,22 +480,31 @@
           </button>
 
           <div class="roles-modal-header">
-            <span class="student-initials roles-avatar">
+            <span class="student-initials roles-avatar roles-modal-avatar">
               {{ ((docenteModalCargos.nombre || '')[0] || '') + ((docenteModalCargos.apellido || '')[0] || '') || 'D' }}
             </span>
-            <div>
+            <div class="roles-modal-identity">
               <h3 id="tituloModalCargos" class="period-modal-title no-margin">
                 {{ docenteModalCargos.nombre }} {{ docenteModalCargos.apellido }}
               </h3>
-              <p class="subtitle no-margin">
+              <p class="subtitle no-margin roles-modal-meta">
                 C.I. {{ docenteModalCargos.cedula }} · Período {{ periodoSubprogramaActual ? periodoSubprogramaActual.codigo : '' }}
               </p>
+              <div v-if="obtenerTitulosDocente(docenteModalCargos).length > 0" class="roles-titles-list roles-modal-titles">
+                <span
+                  v-for="(titulo, idx) in obtenerTitulosDocente(docenteModalCargos)"
+                  :key="'modal_tit_' + idx"
+                  class="roles-title-chip"
+                >
+                  {{ titulo }}
+                </span>
+              </div>
             </div>
           </div>
 
           <div class="roles-modal-list">
-            <div class="roles-modal-item">
-              <div>
+            <div class="roles-modal-item is-proyecto">
+              <div class="roles-modal-copy">
                 <strong>Docente de Proyecto de Grado</strong>
                 <div class="subtitle">Responsable de secciones y primer filtro de propuestas.</div>
               </div>
@@ -493,7 +512,7 @@
               <button
                 v-if="obtenerAsignacionCargoDocente(docenteModalCargos.id, 'docente_proyecto_grado', periodoSubprogramaId)"
                 type="button"
-                class="btn btn-danger btn-sm"
+                class="btn btn-danger btn-sm roles-modal-action-btn"
                 :disabled="procesandoRolDocenteId === docenteModalCargos.id"
                 @click="revocarAsignacionRol(obtenerAsignacionCargoDocente(docenteModalCargos.id, 'docente_proyecto_grado', periodoSubprogramaId), docenteModalCargos)"
               >
@@ -502,7 +521,7 @@
               <button
                 v-else
                 type="button"
-                class="btn btn-success btn-sm"
+                class="btn btn-success btn-sm roles-modal-action-btn"
                 :disabled="procesandoRolDocenteId === docenteModalCargos.id || !periodoSubprogramaId"
                 @click="asignarCargoGobernanza(docenteModalCargos, 'docente_proyecto_grado', periodoSubprogramaId)"
               >
@@ -510,8 +529,8 @@
               </button>
             </div>
 
-            <div class="roles-modal-item">
-              <div>
+            <div class="roles-modal-item is-trabajo">
+              <div class="roles-modal-copy">
                 <strong>Docente de Trabajo de Grado</strong>
                 <div class="subtitle">Acompaña y evalúa propuestas en la etapa de trabajo de grado.</div>
               </div>
@@ -519,7 +538,7 @@
               <button
                 v-if="obtenerAsignacionCargoDocente(docenteModalCargos.id, 'docente_trabajo_grado', periodoSubprogramaId)"
                 type="button"
-                class="btn btn-danger btn-sm"
+                class="btn btn-danger btn-sm roles-modal-action-btn"
                 :disabled="procesandoRolDocenteId === docenteModalCargos.id"
                 @click="revocarAsignacionRol(obtenerAsignacionCargoDocente(docenteModalCargos.id, 'docente_trabajo_grado', periodoSubprogramaId), docenteModalCargos)"
               >
@@ -528,7 +547,7 @@
               <button
                 v-else
                 type="button"
-                class="btn btn-secondary btn-sm"
+                class="btn btn-success btn-sm roles-modal-action-btn"
                 :disabled="procesandoRolDocenteId === docenteModalCargos.id || !periodoSubprogramaId"
                 @click="asignarCargoGobernanza(docenteModalCargos, 'docente_trabajo_grado', periodoSubprogramaId)"
               >
@@ -536,8 +555,8 @@
               </button>
             </div>
 
-            <div class="roles-modal-item">
-              <div>
+            <div class="roles-modal-item is-comision">
+              <div class="roles-modal-copy">
                 <strong>Miembro de Comisión / Jurado</strong>
                 <div class="subtitle">Evalúa propuestas en segundo filtro y defensa presencial.</div>
               </div>
@@ -545,7 +564,7 @@
               <button
                 v-if="obtenerAsignacionCargoDocente(docenteModalCargos.id, 'comision_jurado', periodoSubprogramaId)"
                 type="button"
-                class="btn btn-danger btn-sm"
+                class="btn btn-danger btn-sm roles-modal-action-btn"
                 :disabled="procesandoRolDocenteId === docenteModalCargos.id"
                 @click="revocarAsignacionRol(obtenerAsignacionCargoDocente(docenteModalCargos.id, 'comision_jurado', periodoSubprogramaId), docenteModalCargos)"
               >
@@ -554,7 +573,7 @@
               <button
                 v-else
                 type="button"
-                class="btn btn-primary btn-sm"
+                class="btn btn-success btn-sm roles-modal-action-btn"
                 :disabled="procesandoRolDocenteId === docenteModalCargos.id || !periodoSubprogramaId"
                 @click="asignarCargoGobernanza(docenteModalCargos, 'comision_jurado', periodoSubprogramaId)"
               >
@@ -563,10 +582,10 @@
             </div>
           </div>
 
-          <div class="period-modal-actions">
+          <div class="period-modal-actions roles-modal-footer">
             <button
               type="button"
-              class="btn btn-secondary"
+              class="btn roles-modal-done-btn"
               :disabled="procesandoRolDocenteId === docenteModalCargos.id"
               @click="cerrarModalGestionCargos()"
             >
