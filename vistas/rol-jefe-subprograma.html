@@ -14,8 +14,8 @@
       </div>
       <h2 class="panel-hero-title">Panel de Gestión — Jefe de Subprograma</h2>
       <p class="subtitle panel-hero-desc">
-        Gestiona los períodos académicos, asigna roles operativos (docentes de proyecto de grado y miembros de
-        comisión/jurado) y crea o reasigna secciones con su enlace de inscripción.
+        Gestiona los períodos académicos, asigna roles operativos (docentes de proyecto de grado, docentes de trabajo
+        de grado y miembros de comisión/jurado) y crea o reasigna secciones con su enlace de inscripción.
       </p>
     </div>
   </div>
@@ -249,103 +249,331 @@
         </div>
       </div>
     </section>
-    
 
     <!-- 2. ROLES OPERATIVOS DE DOCENTES -->
     <section class="panel-box-modern subprograma-card">
-      <div class="subprograma-card-head">
-        <span class="icon-badge-md">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-            <circle cx="9" cy="7" r="4"></circle>
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+      <div class="roles-card-header">
+        <div class="subprograma-card-head no-margin">
+          <span class="icon-badge-md">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+          </span>
+          <div>
+            <h4 class="periods-heading-title">Docentes y cargos</h4>
+            <p class="periods-heading-desc">
+              El equipo que acompaña cada propuesta de grado en el período.
+            </p>
+          </div>
+        </div>
+
+        <span v-if="periodoSubprogramaActual" class="roles-period-pill">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
           </svg>
+          <span>{{ periodoSubprogramaActual.codigo }}</span>
         </span>
-        <div>
-          <h4 class="subprograma-card-title">2. Roles operativos de docentes en el período</h4>
-          <p class="subtitle subprograma-card-desc">
-            Asigna o retira los cargos de <strong>Docente de Proyecto de Grado</strong> y
-            <strong>Miembro de Comisión / Jurado</strong> para conformar jurados y secciones.
-          </p>
+      </div>
+
+      <div class="roles-toolbar">
+        <div class="field no-margin roles-search-wrap">
+          <label for="buscarDocenteSub">Buscar docente</label>
+          <div class="roles-search-box">
+            <svg
+              class="roles-search-icon"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              id="buscarDocenteSub"
+              type="text"
+              class="form-control roles-search-input"
+              v-model.trim="filtroBusquedaDocente"
+              placeholder="Buscar por nombre, cédula o correo..."
+              @input="paginaDocentesGobernanza = 1"
+            />
+          </div>
+        </div>
+
+        <div class="roles-filter-tabs" role="tablist" aria-label="Filtrar docentes por cargo">
+          <button
+            type="button"
+            class="roles-filter-tab"
+            :class="{ 'is-active': filtroCargoDocente === 'todos' }"
+            @click="seleccionarFiltroCargoDocente('todos')"
+          >
+            <span>Todos</span>
+            <span class="roles-tab-count">{{ conteosFiltroDocentesGobernanza.todos }}</span>
+          </button>
+
+          <button
+            type="button"
+            class="roles-filter-tab"
+            :class="{ 'is-active': filtroCargoDocente === 'proyecto' }"
+            @click="seleccionarFiltroCargoDocente('proyecto')"
+          >
+            <span>Proyecto de Grado</span>
+            <span class="roles-tab-count">{{ conteosFiltroDocentesGobernanza.proyecto }}</span>
+          </button>
+
+          <button
+            type="button"
+            class="roles-filter-tab"
+            :class="{ 'is-active': filtroCargoDocente === 'trabajo' }"
+            @click="seleccionarFiltroCargoDocente('trabajo')"
+          >
+            <span>Trabajo de Grado</span>
+            <span class="roles-tab-count">{{ conteosFiltroDocentesGobernanza.trabajo }}</span>
+          </button>
+
+          <button
+            type="button"
+            class="roles-filter-tab"
+            :class="{ 'is-active': filtroCargoDocente === 'comision' }"
+            @click="seleccionarFiltroCargoDocente('comision')"
+          >
+            <span>Comisión</span>
+            <span class="roles-tab-count">{{ conteosFiltroDocentesGobernanza.comision }}</span>
+          </button>
+
+          <button
+            type="button"
+            class="roles-filter-tab"
+            :class="{ 'is-active': filtroCargoDocente === 'sin_cargo' }"
+            @click="seleccionarFiltroCargoDocente('sin_cargo')"
+          >
+            <span>Sin cargo</span>
+            <span class="roles-tab-count">{{ conteosFiltroDocentesGobernanza.sinCargo }}</span>
+          </button>
         </div>
       </div>
 
-      <div class="field subprograma-search-field">
-        <label for="buscarDocenteSub">Buscar docente (nombre, cédula o correo)</label>
-        <input
-          id="buscarDocenteSub"
-          type="text"
-          class="form-control"
-          v-model.trim="filtroBusquedaDocente"
-          placeholder="Filtrar docentes..."
-        />
+      <div v-if="docentesFiltradosPorCargoGobernanza.length === 0" class="info-list">
+        <p class="subtitle no-margin">No hay docentes que coincidan con el filtro seleccionado.</p>
       </div>
 
-      <div class="subprograma-teachers-grid">
-        <article
-          v-for="doc in docentesFiltradosGobernanza"
-          :key="'sub_' + doc.id"
-          class="subprograma-teacher-card"
-        >
-          <div class="subprograma-teacher-top">
-            <div class="student-item-identity">
-              <span class="student-initials">
+      <div v-else class="roles-table-shell">
+        <div class="roles-table-head" aria-hidden="true">
+          <span>DOCENTE</span>
+          <span>CARGOS EN EL PERÍODO</span>
+          <span class="roles-head-right">ACCIONES</span>
+        </div>
+
+        <div class="roles-rows">
+          <article
+            v-for="doc in docentesPaginadosGobernanza"
+            :key="'sub_' + doc.id"
+            class="roles-row"
+          >
+            <div class="roles-col-docente">
+              <span class="student-initials roles-avatar">
                 {{ ((doc.nombre || '')[0] || '') + ((doc.apellido || '')[0] || '') || 'D' }}
               </span>
-              <div>
+              <div class="roles-docente-meta">
                 <strong class="subprograma-teacher-name">{{ doc.nombre }} {{ doc.apellido }}</strong>
-                <div class="subtitle subprograma-teacher-ci">C.I. {{ doc.cedula }}</div>
+                <span class="subtitle subprograma-teacher-ci">C.I. {{ doc.cedula }}</span>
               </div>
+            </div>
+
+            <div class="roles-col-cargos">
+              <template v-if="obtenerRolesDeDocenteEnPeriodo(doc.id, periodoSubprogramaId).length > 0">
+                <span
+                  v-for="asig in obtenerRolesDeDocenteEnPeriodo(doc.id, periodoSubprogramaId)"
+                  :key="asig.id"
+                  class="roles-cargo-pill"
+                  :class="clasePillCargo(asig.cargo)"
+                >
+                  <span>{{ textoCargo(asig.cargo) }}</span>
+                  <button
+                    type="button"
+                    class="roles-cargo-remove"
+                    title="Quitar cargo"
+                    :disabled="procesandoRolDocenteId === doc.id"
+                    @click="revocarAsignacionRol(asig, doc)"
+                  >
+                    ×
+                  </button>
+                </span>
+              </template>
+              <span v-else class="roles-empty-italic">Sin roles operativos en este período</span>
+            </div>
+
+            <div class="roles-col-actions">
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm roles-manage-btn"
+                :disabled="procesandoRolDocenteId === doc.id || !periodoSubprogramaId"
+                @click="abrirModalGestionCargos(doc)"
+              >
+                <span>+</span>
+                <span>Gestionar cargos</span>
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <div class="roles-pagination">
+          <span class="roles-pagination-info">
+            Mostrando {{ docentesPaginadosGobernanza.length }} de {{ docentesFiltradosPorCargoGobernanza.length }} docentes
+          </span>
+
+          <div class="roles-pagination-controls">
+            <button
+              type="button"
+              class="roles-page-btn"
+              :disabled="paginaDocentesGobernanza <= 1"
+              @click="cambiarPaginaDocentesGobernanza(-1)"
+            >
+              ‹
+            </button>
+            <span class="roles-page-current">{{ paginaDocentesGobernanza }}</span>
+            <button
+              type="button"
+              class="roles-page-btn"
+              :disabled="paginaDocentesGobernanza >= totalPaginasDocentesGobernanza"
+              @click="cambiarPaginaDocentesGobernanza(1)"
+            >
+              ›
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL: GESTIONAR CARGOS OPERATIVOS -->
+      <div
+        v-if="docenteModalCargos"
+        class="period-modal-backdrop"
+        @click.self="cerrarModalGestionCargos()"
+      >
+        <div class="period-modal-card roles-modal-card" role="dialog" aria-modal="true" aria-labelledby="tituloModalCargos">
+          <button
+            type="button"
+            class="period-modal-close"
+            aria-label="Cerrar"
+            @click="cerrarModalGestionCargos()"
+          >
+            ×
+          </button>
+
+          <div class="roles-modal-header">
+            <span class="student-initials roles-avatar">
+              {{ ((docenteModalCargos.nombre || '')[0] || '') + ((docenteModalCargos.apellido || '')[0] || '') || 'D' }}
+            </span>
+            <div>
+              <h3 id="tituloModalCargos" class="period-modal-title no-margin">
+                {{ docenteModalCargos.nombre }} {{ docenteModalCargos.apellido }}
+              </h3>
+              <p class="subtitle no-margin">
+                C.I. {{ docenteModalCargos.cedula }} · Período {{ periodoSubprogramaActual ? periodoSubprogramaActual.codigo : '' }}
+              </p>
             </div>
           </div>
 
-          <div class="subprograma-teacher-roles">
-            <span
-              v-for="asig in obtenerRolesDeDocenteEnPeriodo(doc.id, periodoSubprogramaId)"
-              :key="asig.id"
-              class="role-tag badge-aprobado subprograma-role-pill"
-            >
-              {{ textoCargo(asig.cargo) }}
+          <div class="roles-modal-list">
+            <div class="roles-modal-item">
+              <div>
+                <strong>Docente de Proyecto de Grado</strong>
+                <div class="subtitle">Responsable de secciones y primer filtro de propuestas.</div>
+              </div>
+
               <button
+                v-if="obtenerAsignacionCargoDocente(docenteModalCargos.id, 'docente_proyecto_grado', periodoSubprogramaId)"
                 type="button"
-                class="subprograma-role-remove"
-                title="Quitar cargo"
-                :disabled="procesandoRolDocenteId === doc.id"
-                @click="revocarAsignacionRol(asig, doc)"
+                class="btn btn-danger btn-sm"
+                :disabled="procesandoRolDocenteId === docenteModalCargos.id"
+                @click="revocarAsignacionRol(obtenerAsignacionCargoDocente(docenteModalCargos.id, 'docente_proyecto_grado', periodoSubprogramaId), docenteModalCargos)"
               >
-                ×
+                Quitar cargo
               </button>
-            </span>
+              <button
+                v-else
+                type="button"
+                class="btn btn-success btn-sm"
+                :disabled="procesandoRolDocenteId === docenteModalCargos.id || !periodoSubprogramaId"
+                @click="asignarCargoGobernanza(docenteModalCargos, 'docente_proyecto_grado', periodoSubprogramaId)"
+              >
+                + Asignar
+              </button>
+            </div>
 
-            <span
-              v-if="obtenerRolesDeDocenteEnPeriodo(doc.id, periodoSubprogramaId).length === 0"
-              class="subprograma-empty-role"
-            >
-              Sin roles operativos en este período.
-            </span>
+            <div class="roles-modal-item">
+              <div>
+                <strong>Docente de Trabajo de Grado</strong>
+                <div class="subtitle">Acompaña y evalúa propuestas en la etapa de trabajo de grado.</div>
+              </div>
+
+              <button
+                v-if="obtenerAsignacionCargoDocente(docenteModalCargos.id, 'docente_trabajo_grado', periodoSubprogramaId)"
+                type="button"
+                class="btn btn-danger btn-sm"
+                :disabled="procesandoRolDocenteId === docenteModalCargos.id"
+                @click="revocarAsignacionRol(obtenerAsignacionCargoDocente(docenteModalCargos.id, 'docente_trabajo_grado', periodoSubprogramaId), docenteModalCargos)"
+              >
+                Quitar cargo
+              </button>
+              <button
+                v-else
+                type="button"
+                class="btn btn-secondary btn-sm"
+                :disabled="procesandoRolDocenteId === docenteModalCargos.id || !periodoSubprogramaId"
+                @click="asignarCargoGobernanza(docenteModalCargos, 'docente_trabajo_grado', periodoSubprogramaId)"
+              >
+                + Asignar
+              </button>
+            </div>
+
+            <div class="roles-modal-item">
+              <div>
+                <strong>Miembro de Comisión / Jurado</strong>
+                <div class="subtitle">Evalúa propuestas en segundo filtro y defensa presencial.</div>
+              </div>
+
+              <button
+                v-if="obtenerAsignacionCargoDocente(docenteModalCargos.id, 'comision_jurado', periodoSubprogramaId)"
+                type="button"
+                class="btn btn-danger btn-sm"
+                :disabled="procesandoRolDocenteId === docenteModalCargos.id"
+                @click="revocarAsignacionRol(obtenerAsignacionCargoDocente(docenteModalCargos.id, 'comision_jurado', periodoSubprogramaId), docenteModalCargos)"
+              >
+                Quitar cargo
+              </button>
+              <button
+                v-else
+                type="button"
+                class="btn btn-primary btn-sm"
+                :disabled="procesandoRolDocenteId === docenteModalCargos.id || !periodoSubprogramaId"
+                @click="asignarCargoGobernanza(docenteModalCargos, 'comision_jurado', periodoSubprogramaId)"
+              >
+                + Asignar
+              </button>
+            </div>
           </div>
 
-          <div class="subprograma-teacher-actions">
+          <div class="period-modal-actions">
             <button
               type="button"
-              class="btn btn-success btn-sm"
-              :disabled="procesandoRolDocenteId === doc.id || !periodoSubprogramaId || docenteTieneCargoEnPeriodo(doc.id, 'docente_proyecto_grado', periodoSubprogramaId)"
-              @click="asignarCargoGobernanza(doc, 'docente_proyecto_grado', periodoSubprogramaId)"
+              class="btn btn-secondary"
+              :disabled="procesandoRolDocenteId === docenteModalCargos.id"
+              @click="cerrarModalGestionCargos()"
             >
-              {{ docenteTieneCargoEnPeriodo(doc.id, 'docente_proyecto_grado', periodoSubprogramaId) ? '✓ Docente Proyecto Grado' : '+ Docente Proyecto Grado' }}
-            </button>
-
-            <button
-              type="button"
-              class="btn btn-secondary btn-sm"
-              :disabled="procesandoRolDocenteId === doc.id || !periodoSubprogramaId || docenteTieneCargoEnPeriodo(doc.id, 'comision_jurado', periodoSubprogramaId)"
-              @click="asignarCargoGobernanza(doc, 'comision_jurado', periodoSubprogramaId)"
-            >
-              {{ docenteTieneCargoEnPeriodo(doc.id, 'comision_jurado', periodoSubprogramaId) ? '✓ Miembro de Comisión' : '+ Miembro de Comisión' }}
+              Listo
             </button>
           </div>
-        </article>
+        </div>
       </div>
     </section>
 
