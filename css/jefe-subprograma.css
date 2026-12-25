@@ -1209,21 +1209,23 @@
 }
 
 .section-modern-card {
-  background: var(--color-surface);
-  border: 1.5px solid var(--color-border);
+  background: linear-gradient(180deg, #eff6ff 0%, #ffffff 34%, #ffffff 100%);
+  border: 1.5px solid #93c5fd;
+  border-top: 4px solid #1d4ed8;
   border-radius: 16px;
   padding: 18px;
   display: flex;
   flex-direction: column;
   gap: 14px;
   min-width: 0;
+  box-shadow: 0 6px 18px rgba(15, 61, 110, 0.08);
   transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
 
 .section-modern-card:hover {
-  border-color: #93c5fd;
-  box-shadow: var(--shadow-card-hover);
-  transform: translateY(-1px);
+  border-color: #2563eb;
+  box-shadow: 0 12px 24px rgba(29, 78, 216, 0.14);
+  transform: translateY(-2px);
 }
 
 .section-modern-top {
@@ -1244,39 +1246,41 @@
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: var(--color-primary);
+  background: linear-gradient(135deg, #1d4ed8 0%, #0f3d6e 100%);
+  border: 1px solid #1e40af;
+  color: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  box-shadow: 0 3px 10px rgba(29, 78, 216, 0.22);
 }
 
 .section-modern-code {
   margin: 0;
   font-size: 1.15rem;
   font-weight: 800;
-  color: var(--color-text);
+  color: #0f3d6e;
   letter-spacing: -0.01em;
 }
 
 .section-modern-period-badge {
-  padding: 4px 10px;
-  border-radius: 8px;
-  background: #f1f5f9;
-  border: 1px solid #cbd5e1;
-  color: #334155;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: #dbeafe;
+  border: 1px solid #60a5fa;
+  color: #0f3d6e;
   font-size: 0.76rem;
-  font-weight: 700;
+  font-weight: 800;
   white-space: nowrap;
 }
 
 .section-modern-teacher-block {
   padding: 12px 14px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
-  border: 1px solid #dbeafe;
+  background: linear-gradient(135deg, #e0f2fe 0%, #eff6ff 100%);
+  border: 1px solid #93c5fd;
+  border-left: 4px solid #0284c7;
 }
 
 .section-modern-label {
@@ -1284,7 +1288,7 @@
   font-size: 0.68rem;
   font-weight: 800;
   letter-spacing: 0.06em;
-  color: #64748b;
+  color: #0f3d6e;
   margin-bottom: 8px;
 }
 
@@ -1296,14 +1300,15 @@
 }
 
 .section-modern-avatar {
-  width: 34px;
-  height: 34px;
-  font-size: 0.78rem;
-  background: #dbeafe;
-  color: var(--color-primary);
+  width: 36px;
+  height: 36px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
+  color: #ffffff;
   flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(13, 148, 136, 0.25);
 }
-
 .section-modern-teacher-copy {
   display: flex;
   flex-direction: column;
@@ -1311,20 +1316,21 @@
 }
 
 .section-modern-teacher-name {
-  font-size: 0.92rem;
-  color: var(--color-text);
+  font-size: 0.94rem;
+  color: #0f172a;
   line-height: 1.25;
 }
 
 .section-modern-teacher-role {
   font-size: 0.76rem;
-  color: var(--color-text-muted);
+  color: #334155;
+  font-weight: 600;
 }
 
 .section-modern-footer {
   margin-top: auto;
   padding-top: 12px;
-  border-top: 1px solid var(--color-border-light);
+  border-top: 1px solid #dbeafe;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1348,27 +1354,27 @@
 }
 
 .section-modern-reassign-btn {
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: var(--color-primary);
+  background: #dbeafe;
+  border: 1px solid #60a5fa;
+  color: #0f3d6e;
   border-radius: 9px;
-  padding: 7px 12px;
+  padding: 7px 13px;
   font-family: inherit;
   font-size: 0.82rem;
-  font-weight: 700;
+  font-weight: 800;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
 }
 
 .section-modern-reassign-btn:hover:not(:disabled) {
   background: linear-gradient(135deg, #1d4ed8 0%, #0f3d6e 100%);
   border-color: #1e40af;
   color: #ffffff;
+  transform: translateY(-1px);
 }
-
 .section-modal-icon {
   width: 44px;
   height: 44px;

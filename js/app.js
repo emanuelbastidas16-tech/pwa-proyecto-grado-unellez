@@ -28,6 +28,7 @@ createApp({
         validandoToken: false,
         mostrarPerfilTopbar: false,
         modoAcceso: 'login', // 'login' | 'registro_docente' | 'registro_estudiante'
+        mostrarPasswordLogin: false,
         seccionInvitacion: null, // { id, codigo_seccion }
         usuarioAuth: null,
         tipoUsuario: null, // 'docente' | 'estudiante' | null

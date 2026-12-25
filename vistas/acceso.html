@@ -1,286 +1,354 @@
-<div class="card login-card">
-  <!-- Subvista A: Iniciar sesión -->
-  <div v-if="modoAcceso === 'login'">
-    <h2>Iniciar sesión</h2>
-    <p class="subtitle">
-      Accede con tu correo electrónico y contraseña registrados.
-    </p>
-
-    <div v-if="errorAuth" class="alert-error">
-      {{ errorAuth }}
-    </div>
-
-    <form @submit.prevent="iniciarSesion">
-      <div class="field">
-        <label for="correo">Correo electrónico</label>
-        <input
-          id="correo"
-          type="email"
-          v-model.trim="formLogin.correo"
-          placeholder="ejemplo@unellez.edu.ve"
-          required
-          autocomplete="email"
-        />
+<section class="login-shell" aria-label="Acceso al sistema">
+  <div class="login-card" :class="{ 'is-register': modoAcceso !== 'login' }">
+    <!-- Panel institucional izquierdo -->
+    <aside class="login-brand-panel">
+      <div>
+        <span class="login-brand-badge">UNELLEZ · VPDS</span>
+        <h1 class="login-brand-title">Sistema de Propuestas de Grado</h1>
+        <p class="login-brand-desc">
+          Plataforma académica para la gestión de períodos, cargos operativos, secciones y evaluación de propuestas.
+        </p>
       </div>
 
-      <div class="field">
-        <label for="password">Contraseña</label>
-        <input
-          id="password"
-          type="password"
-          v-model="formLogin.password"
-          placeholder="Tu contraseña"
-          required
-          autocomplete="current-password"
-        />
-      </div>
+      <ul class="login-brand-points">
+        <li>
+          <span class="login-brand-dot" aria-hidden="true"></span>
+          <span>Acceso por rol institucional</span>
+        </li>
+        <li>
+          <span class="login-brand-dot" aria-hidden="true"></span>
+          <span>Evaluación y comisiones en línea</span>
+        </li>
+        <li>
+          <span class="login-brand-dot" aria-hidden="true"></span>
+          <span>Optimizado para escritorio y móvil</span>
+        </li>
+      </ul>
+    </aside>
 
-      <button type="submit" class="btn btn-primary" :disabled="cargandoAuth">
-        {{ cargandoAuth ? 'Ingresando...' : 'Ingresar' }}
-      </button>
-    </form>
+    <!-- Columna de formularios -->
+    <div class="login-form-panel">
+      <!-- Subvista A: Iniciar sesión -->
+      <div v-if="modoAcceso === 'login'">
+        <h2 class="login-heading">Iniciar sesión</h2>
+        <p class="login-subtitle">
+          Accede con tu correo electrónico y contraseña registrados.
+        </p>
 
-    <button
-      type="button"
-      class="btn btn-secondary"
-      style="width: 100%; margin-top: 10px;"
-      @click="cambiarModoAcceso('registro_docente')"
-    >
-      Registro Docente
-    </button>
-  </div>
-
-  <!-- Subvista B: Autoregistro individual de Docente -->
-  <div v-else-if="modoAcceso === 'registro_docente'">
-    <h2>Registro de Docente</h2>
-    <p class="subtitle">
-      Registra tus datos individuales y formación académica. Al terminar, quedarás en espera hasta que se te asigne un rol.
-    </p>
-
-    <div v-if="errorAuth" class="alert-error">
-      {{ errorAuth }}
-    </div>
-
-    <form @submit.prevent="registrarDocente">
-      <div class="field">
-        <label for="docNombre">Nombre</label>
-        <input
-          id="docNombre"
-          type="text"
-          v-model.trim="formRegistroDocente.nombre"
-          placeholder="Ej. María"
-          required
-        />
-      </div>
-
-      <div class="field">
-        <label for="docApellido">Apellido</label>
-        <input
-          id="docApellido"
-          type="text"
-          v-model.trim="formRegistroDocente.apellido"
-          placeholder="Ej. Pérez"
-          required
-        />
-      </div>
-
-      <div class="field">
-        <label for="docCedula">Cédula</label>
-        <input
-          id="docCedula"
-          type="text"
-          v-model.trim="formRegistroDocente.cedula"
-          placeholder="Ej. 12345678"
-          required
-        />
-      </div>
-
-      <div class="field">
-        <label for="docTituloInput">Títulos académicos (mínimo 1 obligatorio)</label>
-        <div style="display: flex; gap: 8px;">
-          <input
-            id="docTituloInput"
-            type="text"
-            v-model.trim="nuevoTituloDocente"
-            placeholder="Ej. Ingeniero en Informática, Licenciado..."
-            :required="formRegistroDocente.titulos_academicos.length === 0"
-            @keydown.enter.prevent="agregarTituloDocente"
-          />
-          <button
-            type="button"
-            class="btn btn-secondary"
-            style="white-space: nowrap;"
-            @click="agregarTituloDocente"
-          >
-            + Agregar
-          </button>
+        <div v-if="errorAuth" class="login-alert" role="alert">
+          {{ errorAuth }}
         </div>
-        <small style="display: block; color: #64748b; font-size: 0.8rem; margin-top: 4px;">
-          Debes registrar al menos un título (licenciatura, ingeniería, maestría o doctorado).
-        </small>
 
-        <div v-if="formRegistroDocente.titulos_academicos.length > 0" style="margin-top: 8px;">
-          <span
-            v-for="(titulo, idx) in formRegistroDocente.titulos_academicos"
-            :key="idx"
-            class="role-tag"
-            style="display: inline-flex; align-items: center; gap: 6px; margin-bottom: 4px;"
-          >
-            {{ titulo }}
+        <form @submit.prevent="iniciarSesion">
+          <div class="login-field">
+            <label for="correo">Correo electrónico</label>
+            <input
+              id="correo"
+              type="email"
+              class="login-input"
+              v-model.trim="formLogin.correo"
+              placeholder="ejemplo@unellez.edu.ve"
+              required
+              autocomplete="email"
+            />
+          </div>
+
+          <div class="login-field">
+            <label for="password">Contraseña</label>
+            <div class="login-input-wrap">
+              <input
+                id="password"
+                :type="mostrarPasswordLogin ? 'text' : 'password'"
+                class="login-input has-toggle"
+                v-model="formLogin.password"
+                placeholder="Tu contraseña"
+                required
+                autocomplete="current-password"
+              />
+              <button
+                type="button"
+                class="login-toggle-pass"
+                :aria-label="mostrarPasswordLogin ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                @click="mostrarPasswordLogin = !mostrarPasswordLogin"
+              >
+                <svg v-if="!mostrarPasswordLogin" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+                  <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+                  <line x1="1" y1="1" x2="23" y2="23"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="login-actions">
+            <button type="submit" class="login-submit-btn" :disabled="cargandoAuth">
+              {{ cargandoAuth ? 'Ingresando...' : 'Ingresar' }}
+            </button>
+
+            <div class="login-divider"><span>¿Eres docente nuevo?</span></div>
+
             <button
               type="button"
-              @click="eliminarTituloDocente(idx)"
-              style="background: none; border: none; color: #0369a1; font-weight: bold; cursor: pointer; font-size: 0.95rem; line-height: 1;"
-              title="Quitar título"
+              class="login-register-btn"
+              @click="cambiarModoAcceso('registro_docente')"
             >
-              &times;
+              Registro Docente
             </button>
-          </span>
+          </div>
+        </form>
+      </div>
+
+      <!-- Subvista B: Autoregistro individual de Docente -->
+      <div v-else-if="modoAcceso === 'registro_docente'">
+        <h2 class="login-heading">Registro de Docente</h2>
+        <p class="login-subtitle">
+          Registra tus datos individuales y formación académica. Al terminar, quedarás en espera hasta que se te asigne un rol.
+        </p>
+
+        <div v-if="errorAuth" class="login-alert" role="alert">
+          {{ errorAuth }}
+        </div>
+
+        <form @submit.prevent="registrarDocente">
+          <div class="login-grid-2">
+            <div class="login-field">
+              <label for="docNombre">Nombre</label>
+              <input
+                id="docNombre"
+                type="text"
+                class="login-input"
+                v-model.trim="formRegistroDocente.nombre"
+                placeholder="Ej. María"
+                required
+              />
+            </div>
+
+            <div class="login-field">
+              <label for="docApellido">Apellido</label>
+              <input
+                id="docApellido"
+                type="text"
+                class="login-input"
+                v-model.trim="formRegistroDocente.apellido"
+                placeholder="Ej. Pérez"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="login-field">
+            <label for="docCedula">Cédula</label>
+            <input
+              id="docCedula"
+              type="text"
+              class="login-input"
+              v-model.trim="formRegistroDocente.cedula"
+              placeholder="Ej. 12345678"
+              required
+            />
+          </div>
+
+          <div class="login-field">
+            <label for="docTituloInput">Títulos académicos (mínimo 1 obligatorio)</label>
+            <div class="login-inline-group">
+              <input
+                id="docTituloInput"
+                type="text"
+                class="login-input"
+                v-model.trim="nuevoTituloDocente"
+                placeholder="Ej. Ingeniero en Informática..."
+                :required="formRegistroDocente.titulos_academicos.length === 0"
+                @keydown.enter.prevent="agregarTituloDocente"
+              />
+              <button
+                type="button"
+                class="login-add-btn"
+                @click="agregarTituloDocente"
+              >
+                + Agregar
+              </button>
+            </div>
+            <small class="login-hint">
+              Debes registrar al menos un título (licenciatura, ingeniería, maestría o doctorado).
+            </small>
+
+            <div v-if="formRegistroDocente.titulos_academicos.length > 0" class="login-chips-wrap">
+              <span
+                v-for="(titulo, idx) in formRegistroDocente.titulos_academicos"
+                :key="idx"
+                class="login-title-chip"
+              >
+                <span>{{ titulo }}</span>
+                <button
+                  type="button"
+                  class="login-chip-remove"
+                  @click="eliminarTituloDocente(idx)"
+                  title="Quitar título"
+                >
+                  &times;
+                </button>
+              </span>
+            </div>
+          </div>
+
+          <div class="login-field">
+            <label for="docCorreo">Correo electrónico</label>
+            <input
+              id="docCorreo"
+              type="email"
+              class="login-input"
+              v-model.trim="formRegistroDocente.correo"
+              placeholder="docente@unellez.edu.ve"
+              required
+            />
+          </div>
+
+          <div class="login-field">
+            <label for="docPassword">Contraseña</label>
+            <input
+              id="docPassword"
+              type="password"
+              class="login-input"
+              v-model="formRegistroDocente.password"
+              placeholder="Mínimo 8 caracteres"
+              minlength="8"
+              required
+            />
+          </div>
+
+          <div class="login-actions">
+            <button type="submit" class="login-submit-btn" :disabled="cargandoAuth">
+              {{ cargandoAuth ? 'Registrando...' : 'Completar registro de docente' }}
+            </button>
+
+            <button
+              type="button"
+              class="login-back-btn"
+              @click="cambiarModoAcceso('login')"
+            >
+              Volver a Iniciar sesión
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Subvista C: Autoregistro individual de Estudiante por enlace de sección (?token=...) -->
+      <div v-else-if="modoAcceso === 'registro_estudiante'">
+        <h2 class="login-heading">Registro de Estudiante</h2>
+
+        <div v-if="validandoToken" class="login-subtitle">
+          Verificando enlace de invitación de sección...
+        </div>
+
+        <div v-else-if="!seccionInvitacion">
+          <div class="login-alert" role="alert">
+            {{ errorAuth || 'El enlace de invitación de sección no es válido o ha expirado.' }}
+          </div>
+          <button
+            type="button"
+            class="login-back-btn"
+            @click="salirInvitacionEstudiante"
+          >
+            Volver a Iniciar sesión
+          </button>
+        </div>
+
+        <div v-else>
+          <div class="login-success">
+            Invitación válida para la sección: <strong>{{ seccionInvitacion.codigo_seccion }}</strong>
+          </div>
+          <p class="login-subtitle">
+            Completa tus datos individuales para inscribirte en esta sección.
+          </p>
+
+          <div v-if="errorAuth" class="login-alert" role="alert">
+            {{ errorAuth }}
+          </div>
+
+          <form @submit.prevent="registrarEstudiante">
+            <div class="login-grid-2">
+              <div class="login-field">
+                <label for="estNombre">Nombre</label>
+                <input
+                  id="estNombre"
+                  type="text"
+                  class="login-input"
+                  v-model.trim="formRegistroEstudiante.nombre"
+                  placeholder="Ej. Carlos"
+                  required
+                />
+              </div>
+
+              <div class="login-field">
+                <label for="estApellido">Apellido</label>
+                <input
+                  id="estApellido"
+                  type="text"
+                  class="login-input"
+                  v-model.trim="formRegistroEstudiante.apellido"
+                  placeholder="Ej. Mendoza"
+                  required
+                />
+              </div>
+            </div>
+
+            <div class="login-field">
+              <label for="estCedula">Cédula</label>
+              <input
+                id="estCedula"
+                type="text"
+                class="login-input"
+                v-model.trim="formRegistroEstudiante.cedula"
+                placeholder="Ej. V-28123456"
+                required
+              />
+            </div>
+
+            <div class="login-field">
+              <label for="estCorreo">Correo electrónico</label>
+              <input
+                id="estCorreo"
+                type="email"
+                class="login-input"
+                v-model.trim="formRegistroEstudiante.correo"
+                placeholder="estudiante@unellez.edu.ve"
+                required
+              />
+            </div>
+
+            <div class="login-field">
+              <label for="estPassword">Contraseña</label>
+              <input
+                id="estPassword"
+                type="password"
+                class="login-input"
+                v-model="formRegistroEstudiante.password"
+                placeholder="Mínimo 8 caracteres"
+                minlength="8"
+                required
+              />
+            </div>
+
+            <div class="login-actions">
+              <button type="submit" class="login-submit-btn" :disabled="cargandoAuth">
+                {{ cargandoAuth ? 'Registrando...' : 'Completar registro de estudiante' }}
+              </button>
+
+              <button
+                type="button"
+                class="login-back-btn"
+                @click="salirInvitacionEstudiante"
+              >
+                ¿Ya tienes cuenta? Inicia sesión
+              </button>
+            </div>
+          </form>
         </div>
       </div>
-
-      <div class="field">
-        <label for="docCorreo">Correo electrónico</label>
-        <input
-          id="docCorreo"
-          type="email"
-          v-model.trim="formRegistroDocente.correo"
-          placeholder="docente@unellez.edu.ve"
-          required
-        />
-      </div>
-
-      <div class="field">
-        <label for="docPassword">Contraseña</label>
-        <input
-          id="docPassword"
-          type="password"
-          v-model="formRegistroDocente.password"
-          placeholder="Mínimo 8 caracteres"
-          minlength="8"
-          required
-        />
-      </div>
-
-      <button type="submit" class="btn btn-primary" :disabled="cargandoAuth">
-        {{ cargandoAuth ? 'Registrando...' : 'Completar registro de docente' }}
-      </button>
-    </form>
-
-    <button
-      type="button"
-      class="btn btn-secondary"
-      style="width: 100%; margin-top: 10px; font-size: 0.88rem;"
-      @click="cambiarModoAcceso('login')"
-    >
-      Volver a Iniciar sesión
-    </button>
+    </div>
   </div>
-
-  <!-- Subvista C: Autoregistro individual de Estudiante por enlace de sección (?token=...) -->
-  <div v-else-if="modoAcceso === 'registro_estudiante'">
-    <h2>Registro de Estudiante</h2>
-
-    <div v-if="validandoToken" class="subtitle">
-      Verificando enlace de invitación de sección...
-    </div>
-
-    <div v-else-if="!seccionInvitacion">
-      <div class="alert-error">
-        {{ errorAuth || 'El enlace de invitación de sección no es válido o ha expirado.' }}
-      </div>
-      <button
-        type="button"
-        class="btn btn-secondary"
-        style="width: 100%;"
-        @click="salirInvitacionEstudiante"
-      >
-        Volver a Iniciar sesión
-      </button>
-    </div>
-
-    <div v-else>
-      <div class="alert-success">
-        Invitación válida para la sección: <strong>{{ seccionInvitacion.codigo_seccion }}</strong>
-      </div>
-      <p class="subtitle">
-        Completa tus datos individuales para inscribirte en esta sección.
-      </p>
-
-      <div v-if="errorAuth" class="alert-error">
-        {{ errorAuth }}
-      </div>
-
-      <form @submit.prevent="registrarEstudiante">
-        <div class="field">
-          <label for="estNombre">Nombre</label>
-          <input
-            id="estNombre"
-            type="text"
-            v-model.trim="formRegistroEstudiante.nombre"
-            placeholder="Ej. Carlos"
-            required
-          />
-        </div>
-
-        <div class="field">
-          <label for="estApellido">Apellido</label>
-          <input
-            id="estApellido"
-            type="text"
-            v-model.trim="formRegistroEstudiante.apellido"
-            placeholder="Ej. Mendoza"
-            required
-          />
-        </div>
-
-        <div class="field">
-          <label for="estCedula">Cédula</label>
-          <input
-            id="estCedula"
-            type="text"
-            v-model.trim="formRegistroEstudiante.cedula"
-            placeholder="Ej. V-28123456"
-            required
-          />
-        </div>
-
-        <div class="field">
-          <label for="estCorreo">Correo electrónico</label>
-          <input
-            id="estCorreo"
-            type="email"
-            v-model.trim="formRegistroEstudiante.correo"
-            placeholder="estudiante@unellez.edu.ve"
-            required
-          />
-        </div>
-
-        <div class="field">
-          <label for="estPassword">Contraseña</label>
-          <input
-            id="estPassword"
-            type="password"
-            v-model="formRegistroEstudiante.password"
-            placeholder="Mínimo 8 caracteres"
-            minlength="8"
-            required
-          />
-        </div>
-
-        <button type="submit" class="btn btn-primary" :disabled="cargandoAuth">
-          {{ cargandoAuth ? 'Registrando...' : 'Completar registro de estudiante' }}
-        </button>
-      </form>
-
-      <button
-        type="button"
-        class="btn btn-secondary"
-        style="width: 100%; margin-top: 10px; font-size: 0.88rem;"
-        @click="salirInvitacionEstudiante"
-      >
-        ¿Ya tienes cuenta? Inicia sesión
-      </button>
-    </div>
-  </div>
-</div>
+</section>
