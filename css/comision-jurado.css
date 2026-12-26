@@ -446,3 +446,215 @@
   font-size: 0.88rem;
   font-weight: 700;
 }
+
+/* ==========================================================================
+   ESTILO UNIFICADO DE REVISIÓN (TIPO DOCENTE DE PROYECTO + AVATAR AZUL)
+   ========================================================================== */
+
+.comision-review-shell {
+  background: #ffffff;
+  border: 1.5px solid #bfdbfe;
+  border-radius: 18px;
+  padding: 18px;
+  box-shadow: 0 8px 22px rgba(15, 61, 110, 0.06);
+}
+
+.comision-review-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  border: 1px solid #93c5fd;
+  border-left: 4px solid #1d4ed8;
+}
+
+.comision-review-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.comision-review-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #93c5fd;
+  color: #1d4ed8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.comision-review-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #0f3d6e;
+}
+
+.comision-review-desc {
+  margin: 2px 0 0 0;
+  font-size: 0.84rem;
+  color: #334155;
+}
+
+.comision-review-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.comision-pill-neutral {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  color: #92400e;
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.comision-students-stack {
+  display: grid;
+  gap: 14px;
+}
+
+.comision-student-thread {
+  border: 1.5px solid #bfdbfe;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #eff6ff 0%, #f8fafc 100%);
+  overflow: hidden;
+}
+
+.comision-student-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+}
+
+.comision-student-trigger {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.comision-student-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #1d4ed8 0%, #0f3d6e 100%);
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 3px 10px rgba(29, 78, 216, 0.24);
+}
+
+.comision-student-header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.comision-toggle-btn {
+  padding: 7px 13px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.comision-toggle-btn:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #0f3d6e;
+}
+
+.comision-prop-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #eff6ff;
+  border: 1px solid #93c5fd;
+  color: #0f3d6e;
+  font-size: 0.74rem;
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+
+.comision-proposal-summary-box {
+  margin: 0 0 14px 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-left: 4px solid #1d4ed8;
+  color: #1e293b;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+@media (max-width: 640px) {
+  .comision-review-shell {
+    padding: 14px;
+  }
+}
+
+/* ==========================================================================
+   CONTRASTE SEMÁNTICO: APROBAR CON MODIFICACIÓN Y BOTÓN REVISAR / OCULTAR
+   ========================================================================== */
+
+.comision-panel .comision-vote-buttons .btn.btn-secondary:not(:disabled) {
+  background: linear-gradient(135deg, #d99904 0%, #d99904 100%);
+  border: 1.5px solid #d97706;
+  color: #f2f6f6;
+  font-weight: 800;
+  box-shadow: 0 3px 10px rgba(217, 119, 6, 0.16);
+}
+
+.comision-panel .comision-vote-buttons .btn.btn-secondary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+  border-color: #92400e;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.comision-panel .comision-toggle-btn {
+  background: #dbeafe;
+  border: 1.5px solid #60a5fa;
+  color: #0f3d6e;
+  font-weight: 800;
+}
+
+.comision-panel .comision-toggle-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #1d4ed8 0%, #0f3d6e 100%);
+  border-color: #1e40af;
+  color: #ffffff;
+}

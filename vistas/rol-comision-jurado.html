@@ -87,7 +87,7 @@
       <div v-else class="comision-proposal-card" :class="{ 'is-locked': yaVoteDefensaPropuestaActiva }">
         <div class="defensa-active-meta">
           <div>
-            <h4 class="defensa-active-propuesta">
+            <h4 class="comision-proposal-title">
               Propuesta {{ propuestaActivaDefensaObj.numero_propuesta }} — {{ propuestaActivaDefensaObj.titulo }}
             </h4>
             <p class="defensa-active-student">
@@ -184,12 +184,31 @@
     </div>
   </section>
 
-  <!-- EVALUACIÓN DE COMISIÓN / JURADO -->
-  <section class="comision-section-card">
-    <h3 class="comision-section-title">Evaluación de Comisión / Jurado</h3>
-    <p class="comision-section-desc">
-      Haz clic en un estudiante de la lista para ver y dictaminar las propuestas enviadas por el docente de proyecto de grado.
-    </p>
+  <!-- EVALUACIÓN DE COMISIÓN / JURADO (ESTILO ACORDEÓN DE REVISIÓN) -->
+  <section class="comision-review-shell">
+    <div class="comision-review-banner">
+      <div class="comision-review-banner-left">
+        <span class="comision-review-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 11l3 3L22 4"></path>
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+          </svg>
+        </span>
+        <div>
+          <h3 class="comision-review-title">Evaluación de Comisión / Jurado</h3>
+          <p class="comision-review-desc">
+            Revisa y dictamina las propuestas enviadas por el docente de proyecto de grado.
+          </p>
+        </div>
+      </div>
+
+      <div class="comision-review-pills">
+        <span class="comision-pill-neutral">
+          {{ estudiantesConPropuestasComision.length }}
+          {{ estudiantesConPropuestasComision.length === 1 ? 'estudiante' : 'estudiantes' }}
+        </span>
+      </div>
+    </div>
 
     <p v-if="cargandoPropuestasComision" class="subtitle no-margin">
       Cargando estudiantes y propuestas para comisión...
@@ -199,39 +218,51 @@
       No hay estudiantes con propuestas pendientes en etapa de comisión en este momento.
     </div>
 
-    <div v-else>
-      <!-- Bandeja de estudiantes en tarjetas compactas -->
-      <div class="comision-students-grid">
-        <button
-          v-for="estCom in estudiantesConPropuestasComision"
-          :key="'btn_' + estCom.estudiante_id"
-          type="button"
-          class="comision-student-card"
-          :class="{ 'is-selected': estudianteComisionSeleccionadoId === estCom.estudiante_id }"
-          @click="seleccionarEstudianteComision(estCom.estudiante_id)"
-        >
-          <span class="comision-student-avatar" aria-hidden="true">
-            {{ (estCom.nombreCompleto || 'E').trim().slice(0, 2).toUpperCase() }}
-          </span>
-          <div class="comision-student-meta">
-            <strong class="comision-student-name">{{ estCom.nombreCompleto }}</strong>
-            <span class="comision-student-section">
-              <span v-if="estCom.estudianteCedula">C.I. {{ estCom.estudianteCedula }}</span>
-              <span v-if="estCom.estudianteCedula && estCom.codigoSeccion"> · </span>
-              <span v-if="estCom.codigoSeccion">Sección: {{ estCom.codigoSeccion }}</span>
+    <div v-else class="comision-students-stack">
+      <article
+        v-for="estCom in estudiantesConPropuestasComision"
+        :key="'est_' + estCom.estudiante_id"
+        class="comision-student-thread"
+        :class="{ 'is-open': estudianteComisionSeleccionadoId === estCom.estudiante_id }"
+      >
+        <!-- Cabecera del estudiante (mantiene el círculo azul con iniciales) -->
+        <div class="comision-student-header">
+          <button
+            type="button"
+            class="comision-student-trigger"
+            @click="seleccionarEstudianteComision(estCom.estudiante_id)"
+          >
+            <span class="comision-student-avatar" aria-hidden="true">
+              {{ (estCom.nombreCompleto || 'E').trim().slice(0, 2).toUpperCase() }}
             </span>
+
+            <div class="comision-student-meta">
+              <strong class="comision-student-name">{{ estCom.nombreCompleto }}</strong>
+              <span class="comision-student-section">
+                <span v-if="estCom.estudianteCedula">C.I. {{ estCom.estudianteCedula }}</span>
+                <span v-if="estCom.estudianteCedula && estCom.codigoSeccion"> · </span>
+                <span v-if="estCom.codigoSeccion">Sección: {{ estCom.codigoSeccion }}</span>
+              </span>
+            </div>
+          </button>
+
+          <div class="comision-student-header-right">
             <span class="comision-student-count">
               {{ estCom.propuestas.length }} {{ estCom.propuestas.length === 1 ? 'propuesta' : 'propuestas' }}
             </span>
-          </div>
-        </button>
-      </div>
 
-      <!-- Propuestas del estudiante seleccionado -->
-      <template
-        v-for="estCom in estudiantesConPropuestasComision"
-        :key="'panel_' + estCom.estudiante_id"
-      >
+            <button
+              type="button"
+              class="comision-toggle-btn"
+              @click="seleccionarEstudianteComision(estCom.estudiante_id)"
+            >
+              <span>{{ estudianteComisionSeleccionadoId === estCom.estudiante_id ? 'Ocultar' : 'Revisar' }}</span>
+              <span aria-hidden="true">{{ estudianteComisionSeleccionadoId === estCom.estudiante_id ? '⌃' : '⌄' }}</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Propuestas del estudiante seleccionado -->
         <div
           v-if="estudianteComisionSeleccionadoId === estCom.estudiante_id"
           class="comision-proposals-list"
@@ -243,9 +274,15 @@
             :class="{ 'is-locked': Boolean(propCom.miVoto) }"
           >
             <div class="comision-proposal-head">
-              <h4 class="comision-proposal-title">
-                Propuesta {{ propCom.numero_propuesta || (idxCom + 1) }} — {{ propCom.titulo }}
-              </h4>
+              <div>
+                <span class="comision-prop-pill">
+                  Propuesta {{ propCom.numero_propuesta || (idxCom + 1) }}
+                </span>
+                <h4 class="comision-proposal-title">
+                  {{ propCom.titulo }}
+                </h4>
+              </div>
+
               <div class="defensa-badges-row">
                 <span class="comision-ronda-badge">
                   Ronda {{ propCom.ronda }}
@@ -260,9 +297,9 @@
               </div>
             </div>
 
-            <p class="comision-proposal-summary">
+            <div class="comision-proposal-summary-box">
               {{ propCom.descripcion }}
-            </p>
+            </div>
 
             <label class="comision-textarea-label" :for="'obsComision_' + propCom.id">
               Observación / Dictamen de la comisión
@@ -330,7 +367,7 @@
             </div>
           </article>
         </div>
-      </template>
+      </article>
     </div>
   </section>
 </div>
