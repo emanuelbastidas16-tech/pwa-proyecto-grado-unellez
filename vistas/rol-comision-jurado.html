@@ -1,17 +1,19 @@
-<div v-if="esDocenteComision" style="margin-top: 20px;">
+<div v-if="esDocenteComision" class="comision-panel">
   <!-- MODAL DE CONFIRMACIÓN DE VOTO EN DEFENSA PRESENCIAL -->
   <div
     v-if="confirmacionVotoDefensa"
-    style="position: fixed; inset: 0; z-index: 9999; background: rgba(15, 23, 42, 0.72); display: flex; align-items: center; justify-content: center; padding: 1rem;"
+    class="comision-modal-backdrop"
+    role="dialog"
+    aria-modal="true"
   >
-    <div style="background: #ffffff; border-radius: 12px; max-width: 460px; width: 100%; padding: 1.35rem; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.25); border: 1px solid #cbd5e1;">
-      <h4 style="margin: 0 0 0.5rem 0; color: #0f3d6e; font-size: 1.15rem;">
+    <div class="comision-modal-card">
+      <h4 class="comision-modal-title">
         ¿Estás seguro que ese va a ser tu voto final?
       </h4>
 
-      <p style="margin: 0 0 0.75rem 0; font-size: 0.94rem; color: #334155; line-height: 1.45;">
+      <p class="comision-modal-text">
         Vas a registrar el dictamen
-        <strong style="color: #0f172a;">{{ confirmacionVotoDefensa.etiquetaVoto }}</strong>
+        <strong>{{ confirmacionVotoDefensa.etiquetaVoto }}</strong>
         para la propuesta
         <strong>"{{ confirmacionVotoDefensa.propuesta.titulo }}"</strong>
         de <strong>{{ confirmacionVotoDefensa.propuesta.estudianteNombre }}</strong>.
@@ -19,12 +21,12 @@
 
       <div
         v-if="confirmacionVotoDefensa.observacion"
-        style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.65rem 0.75rem; margin-bottom: 0.9rem; font-size: 0.88rem; color: #475569;"
+        class="comision-modal-obs"
       >
         <strong>Observación:</strong> {{ confirmacionVotoDefensa.observacion }}
       </div>
 
-      <div style="display: flex; justify-content: flex-end; gap: 0.6rem; flex-wrap: wrap;">
+      <div class="comision-modal-actions">
         <button
           type="button"
           class="btn btn-secondary"
@@ -47,265 +49,288 @@
   </div>
 
   <!-- DEFENSA PRESENCIAL EN TIEMPO REAL PARA EL MIEMBRO DE COMISIÓN -->
-  <div
-    style="margin-bottom: 20px; padding: 1rem; background: #f0f9ff; border: 1px solid #0284c7; border-radius: 8px;"
+  <section
+    class="defensa-live-card"
+    :class="{ 'is-active': Boolean(propuestaActivaDefensaObj && estoyHabilitadoEnDefensa) }"
   >
-    <h3 style="margin-top: 0; margin-bottom: 6px; color: #0c4a6e;">
-      Defensa Presencial en Vivo
-    </h3>
-    <p class="subtitle" style="margin-bottom: 10px; color: #0369a1;">
-      Aquí aparece la propuesta que el Docente de Proyecto de Grado esté proyectando en defensa en este momento.
-    </p>
-
-    <div v-if="errorDefensa" class="alert-error" style="margin-bottom: 10px;">{{ errorDefensa }}</div>
-    <div v-if="mensajeDefensaOk" class="alert-success" style="margin-bottom: 10px;">{{ mensajeDefensaOk }}</div>
-
-    <div v-if="!propuestaActivaDefensaObj" class="proposal-item" style="margin-bottom: 0;">
-      <p class="subtitle" style="margin-bottom: 0;">
-        No hay ninguna propuesta proyectada en defensa presencial en este instante. Espera a que el docente active el siguiente turno.
-      </p>
-    </div>
-
-    <div v-else-if="!estoyHabilitadoEnDefensa" class="alert-waiting" style="margin-bottom: 0;">
-      <strong>No habilitado en esta sesión:</strong> El docente de proyecto de grado no te ha habilitado para votar en esta defensa presencial.
-    </div>
-
-    <div v-else class="proposal-item" style="margin-bottom: 0; background: #ffffff;">
-      <div style="display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: center;">
-        <strong>
-          Propuesta {{ propuestaActivaDefensaObj.numero_propuesta }} — {{ propuestaActivaDefensaObj.titulo }}
-        </strong>
+    <div class="defensa-live-header">
+      <div class="defensa-live-title-wrap">
         <div>
-          <span class="role-tag badge-aprobado" style="margin-top: 0;">En defensa ahora</span>
-          <span class="role-tag badge-pendiente" style="margin-top: 0;">
-            Ronda {{ propuestaActivaDefensaObj.ronda }}
-          </span>
+          <h3 class="defensa-live-title">Defensa Presencial en Vivo</h3>
+          <p class="defensa-live-subtitle">
+            Aquí aparece la propuesta que el Docente de Proyecto de Grado esté proyectando en defensa en este momento.
+          </p>
         </div>
       </div>
 
-      <p style="font-size: 0.86rem; color: #475569; margin-top: 6px;">
-        <strong>Estudiante:</strong> {{ propuestaActivaDefensaObj.estudianteNombre }}
-        <span v-if="propuestaActivaDefensaObj.estudianteCedula"> (C.I. {{ propuestaActivaDefensaObj.estudianteCedula }})</span>
-        <span v-if="propuestaActivaDefensaObj.codigoSeccion"> · Sección: {{ propuestaActivaDefensaObj.codigoSeccion }}</span>
-      </p>
+      <span
+        class="defensa-status-badge"
+        :class="propuestaActivaDefensaObj ? 'is-live' : 'is-waiting'"
+      >
+        <span class="defensa-status-dot" aria-hidden="true"></span>
+        <span>{{ propuestaActivaDefensaObj ? 'En vivo' : 'En espera' }}</span>
+      </span>
+    </div>
 
-      <div class="field" style="margin-top: 12px; margin-bottom: 8px;">
-        <label :for="'obsDefensa_' + propuestaActivaDefensaObj.id">
+    <div class="defensa-live-body">
+      <div v-if="errorDefensa" class="alert-error" style="margin-bottom: 12px;">{{ errorDefensa }}</div>
+      <div v-if="mensajeDefensaOk" class="alert-success" style="margin-bottom: 12px;">{{ mensajeDefensaOk }}</div>
+
+      <div v-if="!propuestaActivaDefensaObj" class="defensa-empty-state">
+        No hay ninguna propuesta proyectada en defensa presencial en este instante. Espera a que el docente active el siguiente turno.
+      </div>
+
+      <div v-else-if="!estoyHabilitadoEnDefensa" class="alert-waiting" style="margin-bottom: 0;">
+        <strong>No habilitado en esta sesión:</strong> El docente de proyecto de grado no te ha habilitado para votar en esta defensa presencial.
+      </div>
+
+      <div v-else class="comision-proposal-card" :class="{ 'is-locked': yaVoteDefensaPropuestaActiva }">
+        <div class="defensa-active-meta">
+          <div>
+            <h4 class="defensa-active-propuesta">
+              Propuesta {{ propuestaActivaDefensaObj.numero_propuesta }} — {{ propuestaActivaDefensaObj.titulo }}
+            </h4>
+            <p class="defensa-active-student">
+              <strong>Estudiante:</strong> {{ propuestaActivaDefensaObj.estudianteNombre }}
+              <span v-if="propuestaActivaDefensaObj.estudianteCedula"> (C.I. {{ propuestaActivaDefensaObj.estudianteCedula }})</span>
+              <span v-if="propuestaActivaDefensaObj.codigoSeccion"> · Sección: {{ propuestaActivaDefensaObj.codigoSeccion }}</span>
+            </p>
+          </div>
+
+          <div class="defensa-badges-row">
+            <span class="role-tag badge-aprobado" style="margin-top: 0;">En defensa ahora</span>
+            <span class="comision-ronda-badge">
+              Ronda {{ propuestaActivaDefensaObj.ronda }}
+            </span>
+          </div>
+        </div>
+
+        <label class="comision-textarea-label" :for="'obsDefensa_' + propuestaActivaDefensaObj.id">
           Observación de defensa presencial (obligatoria si apruebas con modificación o rechazas)
         </label>
         <textarea
           :id="'obsDefensa_' + propuestaActivaDefensaObj.id"
-          rows="2"
+          class="comision-textarea"
+          rows="3"
           :disabled="yaVoteDefensaPropuestaActiva || votandoDefensaId === propuestaActivaDefensaObj.id"
           v-model.trim="observacionesDefensaJurado[propuestaActivaDefensaObj.id]"
           placeholder="Escribe las observaciones o modificaciones acordadas en la defensa..."
         ></textarea>
-      </div>
 
-      <div v-if="yaVoteDefensaPropuestaActiva" class="alert-success" style="margin-bottom: 10px;">
-        Tu voto en defensa presencial ya fue confirmado y bloqueado para esta propuesta.
-      </div>
-      <div
-        v-if="dictamenProyeccionDefensaObj"
-        :style="{
-          marginBottom: '10px',
-          padding: '0.65rem 0.85rem',
-          borderRadius: '6px',
-          backgroundColor: dictamenProyeccionDefensaObj.badgeBg,
-          color: dictamenProyeccionDefensaObj.badgeText,
-          fontWeight: '700'
-        }"
-      >
-        {{ dictamenProyeccionDefensaObj.titulo }} — {{ dictamenProyeccionDefensaObj.subtitulo }}
-      </div>
-      <div class="action-row">
-        <button
-          type="button"
-          class="btn btn-success"
-          :disabled="yaVoteDefensaPropuestaActiva || votandoDefensaId === propuestaActivaDefensaObj.id"
-          @click.stop.prevent="solicitarConfirmacionVotoDefensa(propuestaActivaDefensaObj, 'aprobar')"
-        >
-          {{ votandoDefensaId === propuestaActivaDefensaObj.id ? 'Registrando voto...' : 'Aprobar' }}
-        </button>
-
-        <button
-          type="button"
-          class="btn btn-secondary"
-          :disabled="yaVoteDefensaPropuestaActiva || votandoDefensaId === propuestaActivaDefensaObj.id"
-          @click.stop.prevent="solicitarConfirmacionVotoDefensa(propuestaActivaDefensaObj, 'aprobar_con_modificacion')"
-        >
-          {{ votandoDefensaId === propuestaActivaDefensaObj.id ? 'Registrando voto...' : 'Aprobar con modificación' }}
-        </button>
-
-        <button
-          type="button"
-          class="btn btn-danger"
-          :disabled="yaVoteDefensaPropuestaActiva || votandoDefensaId === propuestaActivaDefensaObj.id"
-          @click.stop.prevent="solicitarConfirmacionVotoDefensa(propuestaActivaDefensaObj, 'rechazar')"
-        >
-          {{ votandoDefensaId === propuestaActivaDefensaObj.id ? 'Registrando voto...' : 'Rechazar' }}
-        </button>
-      </div>
-
-      <!-- Opción de "Me gusta" disponible solo después de emitir voto de Aprobar en defensa presencial -->
-      <div
-        v-if="miVotoDefensaPropuestaActiva === 'aprobar'"
-        style="margin-top: 10px; padding-top: 8px; border-top: 1px dashed #cbd5e1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;"
-      >
-        <span class="role-tag badge-aprobado" style="margin-top: 0;">✓ Aprobaste en defensa</span>
-        <button
-          type="button"
-          class="btn"
-          :class="miLikeDefensaPropuestaActiva ? 'btn-primary' : 'btn-secondary'"
-          style="width: auto; padding: 6px 12px; font-size: 0.85rem;"
-          :disabled="alternandoLikeDefensaId === propuestaActivaDefensaObj.id"
-          @click.stop.prevent="alternarLikeDefensa(propuestaActivaDefensaObj.id, miVotoDefensaPropuestaActiva)"
-        >
-          {{ alternandoLikeDefensaId === propuestaActivaDefensaObj.id
-            ? 'Guardando...'
-            : (miLikeDefensaPropuestaActiva ? '👍 Me gusta marcado (Quitar)' : '👍 Me gusta') }}
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <hr class="divider" />
-  <h3 style="margin-bottom: 6px;">Evaluación de Comisión / Jurado</h3>
-  <p class="subtitle">
-    Haz clic en un estudiante de la lista para ver y dictaminar las propuestas enviadas por el docente de proyecto de grado.
-  </p>
-
-  <p v-if="cargandoPropuestasComision" class="subtitle">
-    Cargando estudiantes y propuestas para comisión...
-  </p>
-
-  <div v-else-if="estudiantesConPropuestasComision.length === 0" class="proposal-item">
-    <p class="subtitle" style="margin-bottom: 0;">
-      No hay estudiantes con propuestas pendientes en etapa de comisión en este momento.
-    </p>
-  </div>
-
-  <div v-else class="student-list-grid">
-    <div
-      v-for="estCom in estudiantesConPropuestasComision"
-      :key="estCom.estudiante_id"
-      class="student-thread-item"
-    >
-      <button
-        type="button"
-        class="student-select-btn"
-        :class="{ active: estudianteComisionSeleccionadoId === estCom.estudiante_id }"
-        @click="seleccionarEstudianteComision(estCom.estudiante_id)"
-      >
-        <div>
-          <strong style="font-size: 0.98rem;">{{ estCom.nombreCompleto }}</strong>
-          <div style="font-size: 0.84rem; color: #475569; margin-top: 2px;">
-            <span v-if="estCom.estudianteCedula">Cédula: {{ estCom.estudianteCedula }}</span>
-            <span v-if="estCom.estudianteCedula && estCom.codigoSeccion"> — </span>
-            <span v-if="estCom.codigoSeccion">Sección: {{ estCom.codigoSeccion }}</span>
-          </div>
+        <div v-if="yaVoteDefensaPropuestaActiva" class="comision-locked-banner">
+          Tu voto en defensa presencial ya fue confirmado y bloqueado para esta propuesta.
         </div>
-        <span class="role-tag badge-pendiente" style="margin-top: 0;">
-          {{ estCom.propuestas.length }} {{ estCom.propuestas.length === 1 ? 'propuesta' : 'propuestas' }}
-        </span>
-      </button>
 
-      <!-- Propuestas del estudiante seleccionado en Comisión -->
-      <div
-        v-if="estudianteComisionSeleccionadoId === estCom.estudiante_id"
-        class="student-proposals-panel"
-      >
         <div
-          v-for="(propCom, idxCom) in estCom.propuestas"
-          :key="propCom.id"
-          class="proposal-item"
-          style="margin-bottom: 10px;"
+          v-if="dictamenProyeccionDefensaObj"
+          class="comision-dictamen-banner"
+          :style="{
+            backgroundColor: dictamenProyeccionDefensaObj.badgeBg,
+            color: dictamenProyeccionDefensaObj.badgeText
+          }"
         >
-          <div style="display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: center;">
-            <strong>Propuesta {{ propCom.numero_propuesta || (idxCom + 1) }} — {{ propCom.titulo }}</strong>
-            <div>
-              <span class="role-tag badge-pendiente" style="margin-top: 0;">
-                Ronda {{ propCom.ronda }}
-              </span>
-              <span
-                v-if="propCom.a_destiempo"
-                class="role-tag badge-rechazado"
-                style="margin-top: 0;"
-              >
-                A destiempo
-              </span>
-            </div>
-          </div>
+          {{ dictamenProyeccionDefensaObj.titulo }} — {{ dictamenProyeccionDefensaObj.subtitulo }}
+        </div>
 
-          <p style="font-size: 0.92rem; color: #1e293b; margin-top: 8px; line-height: 1.45;">
-            {{ propCom.descripcion }}
-          </p>
-
-          <div class="field" style="margin-top: 12px; margin-bottom: 8px;">
-            <label :for="'obsComision_' + propCom.id">Observación / Dictamen de la comisión</label>
-            <textarea
-              :id="'obsComision_' + propCom.id"
-              rows="2"
-              :disabled="Boolean(propCom.miVoto) || evaluandoComisionId === propCom.id"
-              v-model.trim="observacionesComision[propCom.id]"
-              placeholder="Escribe las observaciones o modificaciones solicitadas por la comisión..."
-            ></textarea>
-          </div>
-
-          <div v-if="propCom.miVoto" class="alert-success" style="margin-bottom: 8px;">
-            Tu voto ya fue confirmado y bloqueado para esta propuesta.
-          </div>
-
-          <div class="action-row">
+        <div class="comision-actions-bar">
+          <div class="comision-vote-buttons">
             <button
               type="button"
               class="btn btn-success"
-              :disabled="Boolean(propCom.miVoto) || evaluandoComisionId === propCom.id"
-              @click="evaluarPropuestaComision(propCom, 'aprobado')"
+              :disabled="yaVoteDefensaPropuestaActiva || votandoDefensaId === propuestaActivaDefensaObj.id"
+              @click.stop.prevent="solicitarConfirmacionVotoDefensa(propuestaActivaDefensaObj, 'aprobar')"
             >
-              {{ evaluandoComisionId === propCom.id ? 'Guardando...' : 'Aprobar' }}
+              {{ votandoDefensaId === propuestaActivaDefensaObj.id ? 'Registrando voto...' : 'Aprobar' }}
             </button>
 
             <button
               type="button"
               class="btn btn-secondary"
-              :disabled="Boolean(propCom.miVoto) || evaluandoComisionId === propCom.id"
-              @click="evaluarPropuestaComision(propCom, 'aprobado_con_modificacion')"
+              :disabled="yaVoteDefensaPropuestaActiva || votandoDefensaId === propuestaActivaDefensaObj.id"
+              @click.stop.prevent="solicitarConfirmacionVotoDefensa(propuestaActivaDefensaObj, 'aprobar_con_modificacion')"
             >
-              {{ evaluandoComisionId === propCom.id ? 'Guardando...' : 'Aprobar con modificación' }}
+              {{ votandoDefensaId === propuestaActivaDefensaObj.id ? 'Registrando voto...' : 'Aprobar con modificación' }}
             </button>
 
             <button
               type="button"
               class="btn btn-danger"
-              :disabled="Boolean(propCom.miVoto) || evaluandoComisionId === propCom.id"
-              @click="evaluarPropuestaComision(propCom, 'rechazar')"
+              :disabled="yaVoteDefensaPropuestaActiva || votandoDefensaId === propuestaActivaDefensaObj.id"
+              @click.stop.prevent="solicitarConfirmacionVotoDefensa(propuestaActivaDefensaObj, 'rechazar')"
             >
-              {{ evaluandoComisionId === propCom.id ? 'Guardando...' : 'Rechazar' }}
+              {{ votandoDefensaId === propuestaActivaDefensaObj.id ? 'Registrando voto...' : 'Rechazar' }}
             </button>
           </div>
 
-          <!-- Opción de "Me gusta" disponible solo después de emitir voto de Aprobar en comisión -->
           <div
-            v-if="propCom.miVoto === 'aprobar'"
-            style="margin-top: 10px; padding-top: 8px; border-top: 1px dashed #cbd5e1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;"
+            v-if="miVotoDefensaPropuestaActiva === 'aprobar'"
+            class="comision-vote-summary"
           >
-            <span class="role-tag badge-aprobado" style="margin-top: 0;">✓ Aprobada por ti</span>
+            <span class="role-tag badge-aprobado" style="margin-top: 0;">✓ Aprobaste en defensa</span>
             <button
               type="button"
-              class="btn"
-              :class="propCom.leGusta ? 'btn-primary' : 'btn-secondary'"
-              style="width: auto; padding: 6px 12px; font-size: 0.85rem;"
-              :disabled="alternandoLikeId === propCom.id"
-              @click="alternarLikeComision(propCom)"
+              class="btn btn-sm"
+              :class="miLikeDefensaPropuestaActiva ? 'btn-primary' : 'btn-secondary'"
+              :disabled="alternandoLikeDefensaId === propuestaActivaDefensaObj.id"
+              @click.stop.prevent="alternarLikeDefensa(propuestaActivaDefensaObj.id, miVotoDefensaPropuestaActiva)"
             >
-              {{ alternandoLikeId === propCom.id
+              {{ alternandoLikeDefensaId === propuestaActivaDefensaObj.id
                 ? 'Guardando...'
-                : (propCom.leGusta ? '👍 Me gusta marcado (Quitar)' : '👍 Me gusta') }}
+                : (miLikeDefensaPropuestaActiva ? '👍 Me gusta marcado (Quitar)' : '👍 Me gusta') }}
             </button>
           </div>
         </div>
       </div>
     </div>
-  </div>
+  </section>
+
+  <!-- EVALUACIÓN DE COMISIÓN / JURADO -->
+  <section class="comision-section-card">
+    <h3 class="comision-section-title">Evaluación de Comisión / Jurado</h3>
+    <p class="comision-section-desc">
+      Haz clic en un estudiante de la lista para ver y dictaminar las propuestas enviadas por el docente de proyecto de grado.
+    </p>
+
+    <p v-if="cargandoPropuestasComision" class="subtitle no-margin">
+      Cargando estudiantes y propuestas para comisión...
+    </p>
+
+    <div v-else-if="estudiantesConPropuestasComision.length === 0" class="defensa-empty-state">
+      No hay estudiantes con propuestas pendientes en etapa de comisión en este momento.
+    </div>
+
+    <div v-else>
+      <!-- Bandeja de estudiantes en tarjetas compactas -->
+      <div class="comision-students-grid">
+        <button
+          v-for="estCom in estudiantesConPropuestasComision"
+          :key="'btn_' + estCom.estudiante_id"
+          type="button"
+          class="comision-student-card"
+          :class="{ 'is-selected': estudianteComisionSeleccionadoId === estCom.estudiante_id }"
+          @click="seleccionarEstudianteComision(estCom.estudiante_id)"
+        >
+          <span class="comision-student-avatar" aria-hidden="true">
+            {{ (estCom.nombreCompleto || 'E').trim().slice(0, 2).toUpperCase() }}
+          </span>
+          <div class="comision-student-meta">
+            <strong class="comision-student-name">{{ estCom.nombreCompleto }}</strong>
+            <span class="comision-student-section">
+              <span v-if="estCom.estudianteCedula">C.I. {{ estCom.estudianteCedula }}</span>
+              <span v-if="estCom.estudianteCedula && estCom.codigoSeccion"> · </span>
+              <span v-if="estCom.codigoSeccion">Sección: {{ estCom.codigoSeccion }}</span>
+            </span>
+            <span class="comision-student-count">
+              {{ estCom.propuestas.length }} {{ estCom.propuestas.length === 1 ? 'propuesta' : 'propuestas' }}
+            </span>
+          </div>
+        </button>
+      </div>
+
+      <!-- Propuestas del estudiante seleccionado -->
+      <template
+        v-for="estCom in estudiantesConPropuestasComision"
+        :key="'panel_' + estCom.estudiante_id"
+      >
+        <div
+          v-if="estudianteComisionSeleccionadoId === estCom.estudiante_id"
+          class="comision-proposals-list"
+        >
+          <article
+            v-for="(propCom, idxCom) in estCom.propuestas"
+            :key="propCom.id"
+            class="comision-proposal-card"
+            :class="{ 'is-locked': Boolean(propCom.miVoto) }"
+          >
+            <div class="comision-proposal-head">
+              <h4 class="comision-proposal-title">
+                Propuesta {{ propCom.numero_propuesta || (idxCom + 1) }} — {{ propCom.titulo }}
+              </h4>
+              <div class="defensa-badges-row">
+                <span class="comision-ronda-badge">
+                  Ronda {{ propCom.ronda }}
+                </span>
+                <span
+                  v-if="propCom.a_destiempo"
+                  class="role-tag badge-rechazado"
+                  style="margin-top: 0;"
+                >
+                  A destiempo
+                </span>
+              </div>
+            </div>
+
+            <p class="comision-proposal-summary">
+              {{ propCom.descripcion }}
+            </p>
+
+            <label class="comision-textarea-label" :for="'obsComision_' + propCom.id">
+              Observación / Dictamen de la comisión
+            </label>
+            <textarea
+              :id="'obsComision_' + propCom.id"
+              class="comision-textarea"
+              rows="3"
+              :disabled="Boolean(propCom.miVoto) || evaluandoComisionId === propCom.id"
+              v-model.trim="observacionesComision[propCom.id]"
+              placeholder="Escribe las observaciones o modificaciones solicitadas por la comisión..."
+            ></textarea>
+
+            <div v-if="propCom.miVoto" class="comision-locked-banner">
+              Tu voto ya fue confirmado y bloqueado para esta propuesta.
+            </div>
+
+            <div class="comision-actions-bar">
+              <div class="comision-vote-buttons">
+                <button
+                  type="button"
+                  class="btn btn-success"
+                  :disabled="Boolean(propCom.miVoto) || evaluandoComisionId === propCom.id"
+                  @click="evaluarPropuestaComision(propCom, 'aprobado')"
+                >
+                  {{ evaluandoComisionId === propCom.id ? 'Guardando...' : 'Aprobar' }}
+                </button>
+
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  :disabled="Boolean(propCom.miVoto) || evaluandoComisionId === propCom.id"
+                  @click="evaluarPropuestaComision(propCom, 'aprobado_con_modificacion')"
+                >
+                  {{ evaluandoComisionId === propCom.id ? 'Guardando...' : 'Aprobar con modificación' }}
+                </button>
+
+                <button
+                  type="button"
+                  class="btn btn-danger"
+                  :disabled="Boolean(propCom.miVoto) || evaluandoComisionId === propCom.id"
+                  @click="evaluarPropuestaComision(propCom, 'rechazar')"
+                >
+                  {{ evaluandoComisionId === propCom.id ? 'Guardando...' : 'Rechazar' }}
+                </button>
+              </div>
+
+              <div
+                v-if="propCom.miVoto === 'aprobar'"
+                class="comision-vote-summary"
+              >
+                <span class="role-tag badge-aprobado" style="margin-top: 0;">✓ Aprobada por ti</span>
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  :class="propCom.leGusta ? 'btn-primary' : 'btn-secondary'"
+                  :disabled="alternandoLikeId === propCom.id"
+                  @click="alternarLikeComision(propCom)"
+                >
+                  {{ alternandoLikeId === propCom.id
+                    ? 'Guardando...'
+                    : (propCom.leGusta ? '👍 Me gusta marcado (Quitar)' : '👍 Me gusta') }}
+                </button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </template>
+    </div>
+  </section>
 </div>

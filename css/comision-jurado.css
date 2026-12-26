@@ -1,0 +1,448 @@
+/* ==========================================================================
+   ESTILOS DEL ROL COMISIÓN / JURADO — PWA UNELLEZ
+   ========================================================================== */
+
+.comision-panel,
+.comision-panel * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.comision-panel {
+  display: grid;
+  gap: 18px;
+}
+
+/* --------------------------------------------------------------------------
+   1. DEFENSA PRESENCIAL EN VIVO
+   -------------------------------------------------------------------------- */
+.defensa-live-card {
+  background: #ffffff;
+  border: 1.5px solid #93c5fd;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 10px 26px rgba(15, 61, 110, 0.08);
+}
+
+.defensa-live-card.is-active {
+  border-color: #2563eb;
+  box-shadow: 0 12px 30px rgba(29, 78, 216, 0.14);
+}
+
+.defensa-live-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px 20px;
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  border-bottom: 1px solid #bfdbfe;
+}
+
+.defensa-live-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.defensa-live-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #0f3d6e;
+}
+
+.defensa-live-subtitle {
+  margin: 2px 0 0 0;
+  font-size: 0.84rem;
+  color: #334155;
+}
+
+.defensa-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.defensa-status-badge.is-waiting {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+}
+
+.defensa-status-badge.is-live {
+  background: #dcfce7;
+  border: 1px solid #4ade80;
+  color: #166534;
+}
+
+.defensa-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.defensa-live-body {
+  padding: 18px 20px;
+}
+
+.defensa-empty-state {
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  color: #475569;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.defensa-active-meta {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.defensa-active-propuesta {
+  margin: 0 0 4px 0;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.defensa-active-student {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #334155;
+}
+
+.defensa-badges-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* --------------------------------------------------------------------------
+   2. SELECTOR DE ESTUDIANTES (BANDEJA HORIZONTAL / GRID)
+   -------------------------------------------------------------------------- */
+.comision-section-card {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 6px 18px rgba(15, 61, 110, 0.05);
+}
+
+.comision-section-title {
+  margin: 0 0 4px 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #0f3d6e;
+}
+
+.comision-section-desc {
+  margin: 0 0 16px 0;
+  font-size: 0.88rem;
+  color: #475569;
+}
+
+.comision-students-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.comision-student-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 220px;
+  max-width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.comision-student-card:hover {
+  border-color: #60a5fa;
+  background: #eff6ff;
+  transform: translateY(-1px);
+}
+
+.comision-student-card.is-selected {
+  border-color: #1d4ed8;
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  box-shadow: 0 6px 16px rgba(29, 78, 216, 0.14);
+}
+
+.comision-student-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #1d4ed8 0%, #0f3d6e 100%);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.comision-student-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.comision-student-name {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.comision-student-section {
+  font-size: 0.78rem;
+  color: #475569;
+  font-weight: 600;
+}
+
+.comision-student-count {
+  margin-top: 4px;
+  width: fit-content;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #dbeafe;
+  border: 1px solid #93c5fd;
+  color: #0f3d6e;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+/* --------------------------------------------------------------------------
+   3. TARJETAS DE PROPUESTAS A EVALUAR
+   -------------------------------------------------------------------------- */
+.comision-proposals-list {
+  display: grid;
+  gap: 16px;
+}
+
+.comision-proposal-card {
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-left: 4px solid #1d4ed8;
+  border-radius: 16px;
+  padding: 18px 20px;
+  box-shadow: 0 6px 16px rgba(15, 61, 110, 0.05);
+}
+
+.comision-proposal-card.is-locked {
+  border-left-color: #16a34a;
+  background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 34%);
+}
+
+.comision-proposal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.comision-proposal-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #0f3d6e;
+  line-height: 1.35;
+}
+
+.comision-proposal-summary {
+  margin: 0 0 14px 0;
+  font-size: 0.9rem;
+  color: #334155;
+  line-height: 1.55;
+}
+
+.comision-ronda-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eff6ff;
+  border: 1px solid #93c5fd;
+  color: #0f3d6e;
+  font-size: 0.75rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.comision-textarea-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.comision-textarea {
+  width: 100%;
+  min-height: 88px;
+  padding: 10px 13px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 11px;
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  resize: vertical;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.comision-textarea:focus {
+  outline: none;
+  background: #ffffff;
+  border-color: #1d4ed8;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+}
+
+.comision-locked-banner {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #86efac;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.comision-actions-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.comision-vote-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.comision-vote-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .defensa-live-header,
+  .defensa-live-body,
+  .comision-section-card,
+  .comision-proposal-card {
+    padding: 14px 14px;
+  }
+
+  .comision-students-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .comision-student-card {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .comision-vote-buttons {
+    width: 100%;
+  }
+
+  .comision-vote-buttons .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+
+/* Modal de confirmación de voto en defensa presencial */
+.comision-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(15, 23, 42, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.comision-modal-card {
+  background: #ffffff;
+  border-radius: 16px;
+  max-width: 460px;
+  width: 100%;
+  padding: 1.4rem;
+  box-shadow: 0 22px 45px rgba(15, 23, 42, 0.28);
+  border: 1.5px solid #cbd5e1;
+}
+
+.comision-modal-title {
+  margin: 0 0 0.5rem 0;
+  color: #0f3d6e;
+  font-size: 1.12rem;
+  font-weight: 800;
+}
+
+.comision-modal-text {
+  margin: 0 0 0.85rem 0;
+  font-size: 0.94rem;
+  color: #334155;
+  line-height: 1.45;
+}
+
+.comision-modal-obs {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 0.65rem 0.8rem;
+  margin-bottom: 1rem;
+  font-size: 0.88rem;
+  color: #334155;
+}
+
+.comision-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.comision-dictamen-banner {
+  margin-top: 12px;
+  padding: 0.7rem 0.9rem;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
