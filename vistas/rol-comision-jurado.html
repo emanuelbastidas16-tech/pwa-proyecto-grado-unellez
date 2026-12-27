@@ -5,31 +5,68 @@
     class="comision-modal-backdrop"
     role="dialog"
     aria-modal="true"
+    aria-labelledby="tituloModalConfirmacionVoto"
   >
     <div class="comision-modal-card">
-      <h4 class="comision-modal-title">
-        ¿Estás seguro que ese va a ser tu voto final?
-      </h4>
+      <div class="comision-modal-header">
+        <span class="comision-modal-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <polyline points="9 12 11 14 15 10"></polyline>
+          </svg>
+        </span>
+        <div>
+          <h4 id="tituloModalConfirmacionVoto" class="comision-modal-title">
+            ¿Confirmar tu voto final?
+          </h4>
+          <p class="comision-modal-caption">
+            Una vez registrado, el dictamen quedará bloqueado para esta ronda.
+          </p>
+        </div>
+      </div>
 
-      <p class="comision-modal-text">
-        Vas a registrar el dictamen
-        <strong>{{ confirmacionVotoDefensa.etiquetaVoto }}</strong>
-        para la propuesta
-        <strong>"{{ confirmacionVotoDefensa.propuesta && confirmacionVotoDefensa.propuesta.titulo }}"</strong>
-        de <strong>{{ confirmacionVotoDefensa.propuesta && confirmacionVotoDefensa.propuesta.estudianteNombre }}</strong>.
-      </p>
+      <div class="comision-modal-summary">
+        <div class="comision-modal-row">
+          <span class="comision-modal-label">Dictamen</span>
+          <span
+            class="comision-modal-verdict"
+            :class="{
+              'is-approve': confirmacionVotoDefensa.decision === 'aprobar',
+              'is-modify': confirmacionVotoDefensa.decision === 'aprobar_con_modificacion',
+              'is-reject': confirmacionVotoDefensa.decision === 'rechazar'
+            }"
+          >
+            {{ confirmacionVotoDefensa.etiquetaVoto }}
+          </span>
+        </div>
+
+        <div class="comision-modal-row">
+          <span class="comision-modal-label">Propuesta</span>
+          <strong class="comision-modal-value">
+            "{{ confirmacionVotoDefensa.propuesta && confirmacionVotoDefensa.propuesta.titulo }}"
+          </strong>
+        </div>
+
+        <div class="comision-modal-row">
+          <span class="comision-modal-label">Estudiante</span>
+          <span class="comision-modal-value">
+            {{ confirmacionVotoDefensa.propuesta && confirmacionVotoDefensa.propuesta.estudianteNombre }}
+          </span>
+        </div>
+      </div>
 
       <div
         v-if="confirmacionVotoDefensa.observacion"
         class="comision-modal-obs"
       >
-        <strong>Observación:</strong> {{ confirmacionVotoDefensa.observacion }}
+        <span class="comision-modal-obs-label">Observación registrada</span>
+        <p class="comision-modal-obs-text">{{ confirmacionVotoDefensa.observacion }}</p>
       </div>
 
       <div class="comision-modal-actions">
         <button
           type="button"
-          class="btn btn-secondary"
+          class="comision-modal-cancel-btn"
           :disabled="votandoDefensaId !== null"
           @click.stop.prevent="cancelarConfirmacionVotoDefensa()"
         >
@@ -38,11 +75,16 @@
 
         <button
           type="button"
-          class="btn btn-primary"
+          class="comision-modal-confirm-btn"
+          :class="{
+            'is-approve': confirmacionVotoDefensa.decision === 'aprobar',
+            'is-modify': confirmacionVotoDefensa.decision === 'aprobar_con_modificacion',
+            'is-reject': confirmacionVotoDefensa.decision === 'rechazar'
+          }"
           :disabled="votandoDefensaId !== null"
           @click.stop.prevent="confirmarYRegistrarVotoDefensa()"
         >
-          Sí, confirmar voto
+          {{ votandoDefensaId !== null ? 'Registrando...' : 'Sí, confirmar voto' }}
         </button>
       </div>
     </div>

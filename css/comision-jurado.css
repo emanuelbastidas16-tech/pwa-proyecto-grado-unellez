@@ -392,6 +392,7 @@
   inset: 0;
   z-index: 9999;
   background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(3px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -400,19 +401,107 @@
 
 .comision-modal-card {
   background: #ffffff;
-  border-radius: 16px;
-  max-width: 460px;
+  border-radius: 20px;
+  max-width: 490px;
   width: 100%;
-  padding: 1.4rem;
-  box-shadow: 0 22px 45px rgba(15, 23, 42, 0.28);
-  border: 1.5px solid #cbd5e1;
+  overflow: hidden;
+  box-shadow: 0 26px 60px rgba(15, 23, 42, 0.36);
+  border: 1.5px solid #93c5fd;
+}
+
+.comision-modal-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px 20px;
+  background: linear-gradient(135deg, #0f3d6e 0%, #1d4ed8 100%);
+  color: #ffffff;
+}
+.comision-modal-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .comision-modal-title {
-  margin: 0 0 0.5rem 0;
-  color: #0f3d6e;
+  margin: 0;
+  color: #ffffff;
   font-size: 1.12rem;
   font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.comision-modal-caption {
+  margin: 3px 0 0 0;
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.88);
+  line-height: 1.35;
+}
+
+.comision-modal-summary {
+  margin: 16px 20px 0 20px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  display: grid;
+  gap: 10px;
+}
+
+.comision-modal-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+  font-size: 0.9rem;
+}
+
+.comision-modal-label {
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+}
+
+.comision-modal-value {
+  color: #0f172a;
+  line-height: 1.4;
+}
+
+.comision-modal-verdict {
+  width: fit-content;
+  padding: 3px 11px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  background: #dbeafe;
+  color: #0f3d6e;
+  border: 1px solid #93c5fd;
+}
+
+.comision-modal-verdict.is-approve {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #86efac;
+}
+
+.comision-modal-verdict.is-modify {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fcd34d;
+}
+
+.comision-modal-verdict.is-reject {
+  background: #fee2e2;
+  color: #991b1b;
+  border-color: #fca5a5;
 }
 
 .comision-modal-text {
@@ -423,20 +512,119 @@
 }
 
 .comision-modal-obs {
-  background: #f8fafc;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  padding: 0.65rem 0.8rem;
-  margin-bottom: 1rem;
+  margin: 12px 20px 0 20px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-left: 4px solid #1d4ed8;
+  border-radius: 12px;
+  padding: 10px 13px;
+}
+
+.comision-modal-obs-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #0f3d6e;
+  margin-bottom: 4px;
+}
+
+.comision-modal-obs-text {
+  margin: 0;
   font-size: 0.88rem;
-  color: #334155;
+  color: #1e293b;
+  line-height: 1.45;
 }
 
 .comision-modal-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 0.6rem;
+  gap: 10px;
   flex-wrap: wrap;
+  padding: 16px 20px 20px 20px;
+  margin-top: 14px;
+  border-top: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+.comision-modal-cancel-btn {
+  min-height: 40px;
+  padding: 0 15px;
+  border-radius: 11px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.comision-modal-cancel-btn:hover:not(:disabled) {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.comision-modal-confirm-btn {
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 11px;
+  border: 1px solid #1e40af;
+  background: linear-gradient(135deg, #1d4ed8 0%, #0f3d6e 100%);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(29, 78, 216, 0.25);
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.comision-modal-confirm-btn.is-approve {
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  border-color: #166534;
+  box-shadow: 0 6px 16px rgba(22, 163, 74, 0.25);
+}
+
+.comision-modal-confirm-btn.is-modify {
+  background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+  border-color: #92400e;
+  box-shadow: 0 6px 16px rgba(217, 119, 6, 0.25);
+}
+
+.comision-modal-confirm-btn.is-reject {
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+  border-color: #991b1b;
+  box-shadow: 0 6px 16px rgba(220, 38, 38, 0.25);
+}
+
+.comision-modal-confirm-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.04);
+}
+
+.comision-modal-cancel-btn:disabled,
+.comision-modal-confirm-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+@media (max-width: 520px) {
+  .comision-modal-row {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+
+  .comision-modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .comision-modal-cancel-btn,
+  .comision-modal-confirm-btn {
+    width: 100%;
+  }
 }
 
 .comision-dictamen-banner {
@@ -735,4 +923,22 @@
     flex: 1 1 auto;
     justify-content: center;
   }
+}
+
+.comision-panel .comision-modal-label {
+  color: #0f172a;
+  font-weight: 900;
+}
+
+.comision-panel .comision-modal-cancel-btn {
+  background: #e2e8f0;
+  border: 1.5px solid #94a3b8;
+  color: #0f172a;
+  font-weight: 800;
+}
+
+.comision-panel .comision-modal-cancel-btn:hover:not(:disabled) {
+  background: #cbd5e1;
+  border-color: #64748b;
+  color: #020617;
 }
