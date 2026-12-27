@@ -658,3 +658,81 @@
   border-color: #1e40af;
   color: #ffffff;
 }
+/* ==========================================================================
+   BOTÓN "ME GUSTA" MODERNO JUNTO A LOS DICTÁMENES
+   ========================================================================== */
+
+.comision-panel .comision-actions-bar {
+  justify-content: flex-start;
+  gap: 10px;
+}
+
+.comision-panel .comision-vote-summary {
+  gap: 8px;
+}
+
+.comision-approved-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #dcfce7;
+  border: 1px solid #86efac;
+  color: #166534;
+  font-size: 0.8rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.comision-like-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1.5px solid #93c5fd;
+  background: #eff6ff;
+  color: #0f3d6e;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.comision-like-btn:hover:not(:disabled) {
+  background: #dbeafe;
+  border-color: #2563eb;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.16);
+}
+
+.comision-like-btn.is-active {
+  background: linear-gradient(135deg, #1d4ed8 0%, #0f3d6e 100%);
+  border-color: #1e40af;
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(29, 78, 216, 0.25);
+}
+
+.comision-like-btn.is-active svg {
+  fill: currentColor;
+}
+
+.comision-like-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .comision-panel .comision-vote-summary {
+    width: 100%;
+  }
+
+  .comision-like-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}

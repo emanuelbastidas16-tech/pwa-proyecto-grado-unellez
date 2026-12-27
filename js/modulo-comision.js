@@ -206,9 +206,6 @@ window.ModuloComision = {
 
         const estadoActual = Boolean(data?.le_gusta);
         propuesta.leGusta = estadoActual;
-        this.mensajeDocenteOk = estadoActual
-          ? `Marcaste "Me gusta" a la propuesta "${propuesta.titulo}".`
-          : `Quitaste tu "Me gusta" de la propuesta "${propuesta.titulo}".`;
 
         if (this.mostrarHistorialDocente) {
           await this.cargarHistorialTodosEstudiantesDocente();
