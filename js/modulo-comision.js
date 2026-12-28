@@ -6,7 +6,8 @@ window.ModuloComision = {
       cargandoPropuestasComision: false,
       evaluandoComisionId: null,
       observacionesComision: {},
-      alternandoLikeId: null
+      alternandoLikeId: null,
+      erroresComision: {}
     };
   },
 
@@ -216,6 +217,7 @@ window.ModuloComision = {
     },
 
     async evaluarPropuestaComision(propuesta, estatusFinal) {
+      this.erroresComision[propuesta.id] = '';
       this.errorDocente = '';
       this.mensajeDocenteOk = '';
 
@@ -230,11 +232,22 @@ window.ModuloComision = {
       }
 
       const obs = (this.observacionesComision[propuesta.id] || '').trim();
-      if ((estatusFinal === 'rechazado' || estatusFinal === 'aprobado_con_modificacion') && !obs) {
-        this.errorDocente =
-          estatusFinal === 'aprobado_con_modificacion'
-            ? 'Debes registrar las modificaciones solicitadas al emitir un voto de aprobación con modificación.'
-            : 'Debes registrar la observación al emitir un voto de rechazo.';
+      const esRechazo = estatusFinal === 'rechazar' || estatusFinal === 'rechazado';
+      const esModificacion = estatusFinal === 'aprobado_con_modificacion';
+
+      if ((esRechazo || esModificacion) && !obs) {
+        const mensaje = esModificacion
+          ? 'Debes registrar las modificaciones solicitadas al emitir un voto de aprobación con modificación.'
+          : 'Debes registrar la observación al emitir un voto de rechazo.';
+        this.erroresComision[propuesta.id] = mensaje;
+
+        this.$nextTick(() => {
+          const el = document.getElementById(`obsComision_${propuesta.id}`);
+          if (el) {
+            el.focus({ preventScroll: true });
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        });
         return;
       }
 

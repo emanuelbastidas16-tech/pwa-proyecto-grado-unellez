@@ -352,16 +352,26 @@
                 </div>
 
                 <label class="comision-textarea-label" :for="'obsComision_' + propCom.id">
-                  Observación / Dictamen de la comisión
+                  Observación / Dictamen de la comisión (obligatoria si rechazas o apruebas con modificación)
                 </label>
                 <textarea
                   :id="'obsComision_' + propCom.id"
                   class="comision-textarea"
+                  :class="{ 'is-invalid': Boolean(erroresComision && erroresComision[propCom.id]) }"
                   rows="3"
                   :disabled="Boolean(propCom.miVoto) || evaluandoComisionId === propCom.id"
                   v-model.trim="observacionesComision[propCom.id]"
+                  @input="erroresComision && (erroresComision[propCom.id] = '')"
                   placeholder="Escribe las observaciones o modificaciones solicitadas por la comisión..."
                 ></textarea>
+
+                <div
+                  v-if="erroresComision && erroresComision[propCom.id]"
+                  class="comision-inline-error"
+                  role="alert"
+                >
+                  {{ erroresComision[propCom.id] }}
+                </div>
 
                 <div v-if="propCom.miVoto" class="comision-locked-banner">
                   Tu voto ya fue confirmado y bloqueado para esta propuesta.
