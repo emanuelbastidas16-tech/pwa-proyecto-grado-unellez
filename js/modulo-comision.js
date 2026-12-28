@@ -313,13 +313,7 @@ window.ModuloComision = {
               ? 'APROBADA CON MODIFICACIÓN'
               : 'RECHAZADA';
 
-        if (estatusResuelto) {
-          this.mensajeDocenteOk =
-            `Todos los miembros de la comisión han votado (${totalVotos}/${total}). Con mayoría de ${mayoria} de ${total}, la propuesta "${propuesta.titulo}" quedó ${textoDictamen}.`;
-        } else {
-          this.mensajeDocenteOk =
-            `Tu voto (${textoMiVoto}) fue registrado de forma confidencial (${totalVotos} de ${total} votos emitidos). La propuesta se resolverá por mayoría (${mayoria} de ${total}) una vez que voten todos los miembros de la comisión.`;
-        }
+       
 
         if (votoEmitido !== 'aprobar') {
           this.observacionesComision[propuesta.id] = '';

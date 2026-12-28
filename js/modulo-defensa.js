@@ -1294,21 +1294,6 @@ window.ModuloDefensa = {
         const totalJurados = resultado?.total_jurados || 1;
         const mayoria = resultado?.mayoria_necesaria || 1;
 
-        if (estatusResuelto) {
-          const etiquetaDictamen =
-            estatusResuelto === 'aprobado'
-              ? 'APROBADA'
-              : estatusResuelto === 'aprobado_con_modificacion'
-                ? 'APROBADA CON MODIFICACIÓN'
-                : 'RECHAZADA';
-
-          this.mensajeDefensaOk =
-            `Votación completada (${totalVotos}/${totalJurados}, mayoría ${mayoria}). La propuesta "${propuesta.titulo}" quedó ${etiquetaDictamen} en defensa presencial.`;
-        } else {
-          this.mensajeDefensaOk =
-            `Tu voto fue registrado en tiempo real (${totalVotos} de ${totalJurados} jurados habilitados han votado).`;
-        }
-
         this.observacionesDefensaJurado[propuesta.id] = '';
         if (propId !== undefined && propId !== null) {
           this.erroresDefensaJurado[propId] = '';
