@@ -153,11 +153,21 @@
         <textarea
           :id="'obsDefensa_' + propuestaActivaDefensaObj.id"
           class="comision-textarea"
+          :class="{ 'is-invalid': Boolean(erroresDefensaJurado && erroresDefensaJurado[propuestaActivaDefensaObj.id]) }"
           rows="3"
           :disabled="yaVoteDefensaPropuestaActiva || votandoDefensaId === propuestaActivaDefensaObj.id"
           v-model.trim="observacionesDefensaJurado[propuestaActivaDefensaObj.id]"
+          @input="erroresDefensaJurado && (erroresDefensaJurado[propuestaActivaDefensaObj.id] = '')"
           placeholder="Escribe las observaciones o modificaciones acordadas en la defensa..."
         ></textarea>
+
+        <div
+          v-if="erroresDefensaJurado && erroresDefensaJurado[propuestaActivaDefensaObj.id]"
+          class="comision-inline-error"
+          role="alert"
+        >
+          {{ erroresDefensaJurado[propuestaActivaDefensaObj.id] }}
+        </div>
 
         <div v-if="yaVoteDefensaPropuestaActiva" class="comision-locked-banner">
           Tu voto en defensa presencial ya fue confirmado y bloqueado para esta propuesta.

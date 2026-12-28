@@ -21,6 +21,7 @@ window.ModuloDefensa = {
       votosDefensaPorPropuesta: {},
       leGustaDefensaPorPropuesta: {},
       observacionesDefensaJurado: {},
+      erroresDefensaJurado: {},
       confirmacionVotoDefensa: null,
       mostrarDetalleVotosProyeccion: false,
       votosDefensaHistorialPorPropuesta: {},
@@ -251,6 +252,7 @@ window.ModuloDefensa = {
       this.votosDefensaPorPropuesta = {};
       this.leGustaDefensaPorPropuesta = {};
       this.observacionesDefensaJurado = {};
+      this.erroresDefensaJurado = {};
       this.confirmacionVotoDefensa = null;
       this.mostrarDetalleVotosProyeccion = false;
       this.votosDefensaHistorialPorPropuesta = {};
@@ -447,7 +449,6 @@ window.ModuloDefensa = {
           ? [Number(seccionObj.id)]
           : this.idsSeccionesDocenteDefensa;
 
-        // 1. Nombre real del período académico
         let nombrePeriodo = '';
         const periodoId = seccionObj?.periodo_id || sesionObjetivo?.periodo_id || this.periodoActivoId || null;
         if (periodoId) {
@@ -469,7 +470,6 @@ window.ModuloDefensa = {
           }
         }
 
-        // 2. Nombre del docente de proyecto de grado
         let nombreDocente = '';
         if (this.perfilUsuario?.nombre || this.perfilUsuario?.apellido) {
           nombreDocente = `${this.perfilUsuario.nombre || ''} ${this.perfilUsuario.apellido || ''}`.trim();
@@ -482,7 +482,6 @@ window.ModuloDefensa = {
           nombreDocente = `${docRow?.nombre || ''} ${docRow?.apellido || ''}`.trim();
         }
 
-        // 3. Estudiantes de la sección
         let estudiantesSec = [];
         if (idsSecciones.length > 0) {
           const { data: estRows, error: errEst } = await window.sbClient
@@ -517,7 +516,6 @@ window.ModuloDefensa = {
 
         const estatusResueltos = new Set(['aprobado', 'aprobado_con_modificacion', 'rechazado']);
 
-        // Excluir cualquier propuesta que no pertenezca a la etapa/fase de defensa_presencial
         const propuestasEnDefensaPresencial = propuestasSeccion.filter(p => {
           const etapa = String(p.etapa_actual || '').trim().toLowerCase();
           const fase = String(p.fase_votacion || '').trim().toLowerCase();
@@ -1132,6 +1130,11 @@ window.ModuloDefensa = {
       this.errorDefensa = '';
       this.mensajeDefensaOk = '';
 
+      const propId = propuesta?.id;
+      if (propId !== undefined && propId !== null) {
+        this.erroresDefensaJurado[propId] = '';
+      }
+
       if (!this.usuarioAuth?.id) {
         this.errorDefensa = 'No se pudo identificar al miembro de la comisión.';
         return;
@@ -1159,11 +1162,30 @@ window.ModuloDefensa = {
       }
 
       const obs = (this.observacionesDefensaJurado[propuesta.id] || '').trim();
-      if ((votoDeseado === 'rechazar' || votoDeseado === 'aprobar_con_modificacion') && !obs) {
-        this.errorDefensa =
+      const requiereObs =
+        votoDeseado === 'rechazar' ||
+        votoDeseado === 'rechazado' ||
+        votoDeseado === 'aprobar_con_modificacion';
+
+      if (requiereObs && !obs) {
+        const msg =
           votoDeseado === 'aprobar_con_modificacion'
             ? 'Debes indicar las modificaciones solicitadas en la defensa presencial.'
             : 'Debes indicar el motivo del rechazo en la defensa presencial.';
+
+        if (propId !== undefined && propId !== null) {
+          this.erroresDefensaJurado[propId] = msg;
+        } else {
+          this.errorDefensa = msg;
+        }
+
+        this.$nextTick(() => {
+          const el = document.getElementById(`obsDefensa_${propId}`);
+          if (el) {
+            el.focus({ preventScroll: true });
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        });
         return;
       }
 
@@ -1176,6 +1198,7 @@ window.ModuloDefensa = {
       this.confirmacionVotoDefensa = {
         propuesta,
         votoDeseado,
+        decision: votoDeseado,
         etiquetaVoto: etiquetas[votoDeseado] || votoDeseado,
         observacion: obs
       };
@@ -1196,6 +1219,11 @@ window.ModuloDefensa = {
       this.errorDefensa = '';
       this.mensajeDefensaOk = '';
 
+      const propId = propuesta?.id;
+      if (propId !== undefined && propId !== null) {
+        this.erroresDefensaJurado[propId] = '';
+      }
+
       if (!this.usuarioAuth?.id) {
         this.errorDefensa = 'No se pudo identificar al miembro de la comisión.';
         return;
@@ -1223,11 +1251,22 @@ window.ModuloDefensa = {
       }
 
       const obs = (this.observacionesDefensaJurado[propuesta.id] || '').trim();
-      if ((votoDeseado === 'rechazar' || votoDeseado === 'aprobar_con_modificacion') && !obs) {
-        this.errorDefensa =
+      const requiereObs =
+        votoDeseado === 'rechazar' ||
+        votoDeseado === 'rechazado' ||
+        votoDeseado === 'aprobar_con_modificacion';
+
+      if (requiereObs && !obs) {
+        const msg =
           votoDeseado === 'aprobar_con_modificacion'
             ? 'Debes indicar las modificaciones solicitadas en la defensa presencial.'
             : 'Debes indicar el motivo del rechazo en la defensa presencial.';
+
+        if (propId !== undefined && propId !== null) {
+          this.erroresDefensaJurado[propId] = msg;
+        } else {
+          this.errorDefensa = msg;
+        }
         return;
       }
 
@@ -1271,6 +1310,10 @@ window.ModuloDefensa = {
         }
 
         this.observacionesDefensaJurado[propuesta.id] = '';
+        if (propId !== undefined && propId !== null) {
+          this.erroresDefensaJurado[propId] = '';
+        }
+
         await this.cargarEstadoDefensaPresencial(true);
         if (this.mostrarHistorialDocente && typeof this.cargarHistorialTodosEstudiantesDocente === 'function') {
           await this.cargarHistorialTodosEstudiantesDocente();
@@ -1304,9 +1347,6 @@ window.ModuloDefensa = {
 
         const nuevoEstado = Boolean(data?.le_gusta);
         this.leGustaDefensaPorPropuesta[propuestaId] = nuevoEstado;
-        this.mensajeDefensaOk = nuevoEstado
-          ? 'Marcaste "Me gusta" en defensa presencial.'
-          : 'Quitaste tu "Me gusta" en defensa presencial.';
 
         await this.cargarEstadoDefensaPresencial(true);
         if (this.mostrarHistorialDocente && typeof this.cargarVotosDefensaParaDocenteSeccion === 'function') {
