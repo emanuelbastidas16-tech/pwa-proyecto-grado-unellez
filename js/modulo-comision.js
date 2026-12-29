@@ -6,8 +6,8 @@ window.ModuloComision = {
       cargandoPropuestasComision: false,
       evaluandoComisionId: null,
       observacionesComision: {},
-      alternandoLikeId: null,
-      erroresComision: {}
+      erroresComision: {},
+      alternandoLikeId: null
     };
   },
 
@@ -22,6 +22,7 @@ window.ModuloComision = {
             estudiante_id: key,
             nombreCompleto: prop.estudianteNombre || 'Estudiante',
             cedula: prop.estudianteCedula || '',
+            estudianteCedula: prop.estudianteCedula || '',
             codigoSeccion: prop.codigoSeccion || '',
             propuestas: []
           });
@@ -39,8 +40,10 @@ window.ModuloComision = {
         this.estudianteComisionSeleccionadoId === estudianteId ? null : estudianteId;
     },
 
-    async cargarPropuestasComision() {
-      this.cargandoPropuestasComision = true;
+    async cargarPropuestasComision(silencioso = false) {
+      if (!silencioso) {
+        this.cargandoPropuestasComision = true;
+      }
       this.errorDocente = '';
 
       try {
@@ -179,7 +182,9 @@ window.ModuloComision = {
           this.estudianteComisionSeleccionadoId = null;
         }
       } finally {
-        this.cargandoPropuestasComision = false;
+        if (!silencioso) {
+          this.cargandoPropuestasComision = false;
+        }
       }
     },
 
@@ -217,9 +222,13 @@ window.ModuloComision = {
     },
 
     async evaluarPropuestaComision(propuesta, estatusFinal) {
-      this.erroresComision[propuesta.id] = '';
       this.errorDocente = '';
       this.mensajeDocenteOk = '';
+
+      const propId = propuesta?.id;
+      if (propId !== undefined && propId !== null) {
+        this.erroresComision[propId] = '';
+      }
 
       if (!this.usuarioAuth?.id) {
         this.errorDocente = 'No se pudo identificar al miembro de la comisión.';
@@ -239,10 +248,15 @@ window.ModuloComision = {
         const mensaje = esModificacion
           ? 'Debes registrar las modificaciones solicitadas al emitir un voto de aprobación con modificación.'
           : 'Debes registrar la observación al emitir un voto de rechazo.';
-        this.erroresComision[propuesta.id] = mensaje;
+
+        if (propId !== undefined && propId !== null) {
+          this.erroresComision[propId] = mensaje;
+        } else {
+          this.errorDocente = mensaje;
+        }
 
         this.$nextTick(() => {
-          const el = document.getElementById(`obsComision_${propuesta.id}`);
+          const el = document.getElementById(`obsComision_${propId}`);
           if (el) {
             el.focus({ preventScroll: true });
             el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -280,7 +294,7 @@ window.ModuloComision = {
           return;
         }
 
-        const { data: resultado, error: errResolver } = await window.sbClient.rpc(
+        const { error: errResolver } = await window.sbClient.rpc(
           'resolver_votacion_comision',
           {
             p_propuesta_id: propuesta.id,
@@ -294,32 +308,15 @@ window.ModuloComision = {
           return;
         }
 
-        const estatusResuelto = resultado?.estatus_resuelto || null;
-        const mayoria = resultado?.mayoria_necesaria || 1;
-        const total = resultado?.total_jurados || 1;
-        const totalVotos = resultado?.total_votos || 0;
-
-        const textoMiVoto =
-          votoEmitido === 'aprobar'
-            ? 'Aprobar'
-            : votoEmitido === 'aprobar_con_modificacion'
-              ? 'Aprobar con modificación'
-              : 'Rechazar';
-
-        const textoDictamen =
-          estatusResuelto === 'aprobado'
-            ? 'APROBADA'
-            : estatusResuelto === 'aprobado_con_modificacion'
-              ? 'APROBADA CON MODIFICACIÓN'
-              : 'RECHAZADA';
-
-       
-
+        propuesta.miVoto = votoEmitido;
         if (votoEmitido !== 'aprobar') {
           this.observacionesComision[propuesta.id] = '';
         }
+        if (propId !== undefined && propId !== null) {
+          this.erroresComision[propId] = '';
+        }
 
-        await this.cargarPropuestasComision();
+        await this.cargarPropuestasComision(true);
         if (this.mostrarHistorialDocente) {
           await this.cargarHistorialTodosEstudiantesDocente();
         }
