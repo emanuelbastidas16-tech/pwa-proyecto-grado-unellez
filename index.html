@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="css/login.css" />
   <link rel="stylesheet" href="css/comision-jurado.css" />
   <link rel="stylesheet" href="css/defensa-presencial.css" />
+  <link rel="stylesheet" href="css/estudiante.css" />
 </head>
 <body>
   <div id="app">
@@ -85,6 +86,9 @@
 
               <div v-else-if="tipoUsuario === 'estudiante'" class="profile-section-card">
                 <div class="profile-section-label">DATOS DEL ESTUDIANTE</div>
+                <p class="profile-meta-line">
+                  <strong>Tipo de cuenta:</strong> Estudiante
+                </p>
                 <p v-if="perfilEstudiante" class="profile-meta-line">
                   <strong>Cédula:</strong> {{ perfilEstudiante.cedula }}
                 </p>
@@ -95,7 +99,6 @@
                   <strong>Sección asignada ID:</strong> {{ perfilEstudiante.seccion_id }}
                 </p>
               </div>
-
               <div v-else class="info-list">
                 <p class="profile-unlinked-note">
                   Tu usuario está autenticado en Auth, pero aún no tiene un perfil asociado en <code>docentes</code> ni en <code>estudiantes</code>.

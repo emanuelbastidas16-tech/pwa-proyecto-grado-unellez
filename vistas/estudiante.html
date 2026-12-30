@@ -1,296 +1,324 @@
-<div>
-  <div class="info-list">
-    <p><strong>Tipo de cuenta:</strong> Estudiante</p>
-    <p v-if="perfilEstudiante">
-      <strong>Cédula:</strong> {{ perfilEstudiante.cedula }}
-    </p>
-    <p v-if="perfilEstudiante && perfilEstudiante.secciones">
-      <strong>Sección asignada:</strong> {{ perfilEstudiante.secciones.codigo_seccion }}
-    </p>
-    <p v-else-if="perfilEstudiante">
-      <strong>Sección asignada ID:</strong> {{ perfilEstudiante.seccion_id }}
-    </p>
-
-    <p v-if="fechaLimiteEfectivaSeccion">
-      <strong>Fecha límite de entrega de propuestas:</strong>
-      <span style="margin-left: 4px;">{{ formatearFecha(fechaLimiteEfectivaSeccion) }}</span>
-      <span
-        v-if="entregaSeriaADestiempo"
-        class="role-tag badge-rechazado"
-        style="margin-top: 0; margin-left: 6px;"
-      >
-        Plazo cumplido (entrega a destiempo)
-      </span>
-    </p>
+<div class="estudiante-panel">
+  <!-- 1. Plazo de entrega (identidad solo en "Mi perfil") -->
+  <div
+    class="estudiante-meta-grid is-single"
+    v-if="fechaLimiteEfectivaSeccion"
+  >
+    <div
+      class="estudiante-meta-card"
+      :class="{ 'is-deadline': entregaSeriaADestiempo }"
+    >
+      <span class="estudiante-meta-label">Fecha límite de entrega</span>
+      <div class="estudiante-meta-value">
+        {{ formatearFecha(fechaLimiteEfectivaSeccion) }}
+        <span
+          v-if="entregaSeriaADestiempo"
+          class="role-tag badge-rechazado"
+          style="margin-top: 6px; display: inline-block;"
+        >
+          Plazo cumplido (a destiempo)
+        </span>
+      </div>
+    </div>
   </div>
 
-  <hr class="divider" />
-
+  <!-- Mensajes de estado -->
   <div v-if="mensajePropuestaOk" class="alert-success">{{ mensajePropuestaOk }}</div>
   <div v-if="errorPropuesta" class="alert-error">{{ errorPropuesta }}</div>
 
-  <!-- Aviso cuando tiene propuestas activas/pendientes en Defensa Presencial -->
-  <div
-    v-if="yaEstaEnDefensaPresencial"
-    class="alert-success"
-  >
+  <div v-if="yaEstaEnDefensaPresencial" class="alert-success">
     <strong>Fase actual: Defensa Presencial.</strong>
     Tienes {{ propuestasEnDefensaPendientesEstudiante.length }}
     {{ propuestasEnDefensaPendientesEstudiante.length === 1 ? 'propuesta pendiente' : 'propuestas pendientes' }}
     en la fase de defensa presencial.
   </div>
 
-  <!-- Formulario para enviar las propuestas -->
-  <div v-if="puedeEnviarNuevaPropuesta" class="proposal-form-box">
-    <h3 style="margin-bottom: 6px;">
-      {{ propuestasPrincipalesEstudiante.length === 0 ? 'Registrar propuestas de título (Ronda 1)' : 'Registrar nuevas propuestas de reemplazo (Ronda ' + siguienteRondaEstudiante + ')' }}
-    </h3>
-
-    <p class="subtitle" v-if="propuestasPrincipalesEstudiante.length === 0">
-      Debes ingresar obligatoriamente <strong>3 propuestas</strong> (Propuesta 1, Propuesta 2 y Propuesta 3). Si deseas, puedes añadir más propuestas adicionales.
-    </p>
-    <p class="subtitle" v-else>
-      Tienes <strong>{{ propuestasNoRechazadasEstudiante.length }}</strong>
-      {{ propuestasNoRechazadasEstudiante.length === 1 ? 'propuesta activa' : 'propuestas activas' }}.
-      Puedes registrar <strong>{{ cupoReemplazoPropuestas }}</strong>
-      {{ cupoReemplazoPropuestas === 1 ? 'nueva propuesta obligatoria' : 'nuevas propuestas obligatorias' }}
-      para completar tus 3 propuestas (manteniendo el historial de las anteriores).
-    </p>
-
-    <div v-if="entregaSeriaADestiempo" class="alert-waiting" style="margin-bottom: 12px;">
-      <strong>Aviso de entrega a destiempo:</strong> La fecha límite de entrega ya venció. Si envías tus propuestas ahora, quedarán registradas con la etiqueta <strong>A destiempo</strong>.
-    </div>
-
-    <form @submit.prevent="crearPropuestasEstudiante">
-      <div
-        v-for="(item, index) in borradoresPropuestas"
-        :key="index"
-        class="proposal-draft-card"
-      >
-        <div class="proposal-draft-header">
-          <strong>
-            Propuesta {{ numeroInicialNuevaPropuesta + index }}
-            <span v-if="index < cupoReemplazoPropuestas" style="color: #b91c1c;">*</span>
-            <span v-else style="color: #64748b; font-weight: normal; font-size: 0.85rem;">(Adicional)</span>
-          </strong>
-
-          <button
-            v-if="index >= cupoReemplazoPropuestas"
-            type="button"
-            class="btn btn-danger"
-            style="width: auto; padding: 4px 10px; font-size: 0.8rem;"
-            @click="eliminarBloquePropuesta(index)"
-          >
-            Quitar
-          </button>
-        </div>
-
-        <div class="field">
-          <label :for="'tituloProp_' + index">Título de la propuesta</label>
-          <input
-            :id="'tituloProp_' + index"
-            type="text"
-            v-model.trim="item.titulo"
-            placeholder="Ej. Sistema web progresivo para la gestión académica..."
-            required
-          />
-        </div>
-
-        <div class="field" style="margin-bottom: 0;">
-          <label :for="'descProp_' + index">Descripción</label>
-          <textarea
-            :id="'descProp_' + index"
-            rows="3"
-            maxlength="500"
-            v-model.trim="item.descripcion"
-            placeholder="Describe tu propuesta (máx. 500 caracteres)..."
-            required
-          ></textarea>
-        </div>
-      </div>
-
-      <div class="action-row" style="margin-top: 12px;">
-        <button
-          type="button"
-          class="btn btn-secondary"
-          :disabled="guardandoPropuesta"
-          @click="agregarBloquePropuesta"
-        >
-          + Agregar otra propuesta
-        </button>
-
-        <button type="submit" class="btn btn-success" :disabled="guardandoPropuesta">
-          {{ guardandoPropuesta ? 'Enviando propuestas...' : (borradoresPropuestas.length === 1 ? 'Enviar 1 propuesta a revisión' : 'Enviar ' + borradoresPropuestas.length + ' propuestas a revisión') }}
-        </button>
-      </div>
-    </form>
-  </div>
-
-  <!-- Aviso cuando no puede enviar más propuestas en este momento -->
-  <div v-else class="alert-waiting" style="margin-bottom: 16px;">
-    <strong>Envío de propuestas pausado:</strong> {{ motivoBloqueoNuevaPropuesta }}
-  </div>
-
-  <!-- Historial completo de propuestas enviadas -->
-  <div>
-    <h3 style="margin-bottom: 8px;">Historial de mis propuestas ({{ propuestasEstudiante.length }})</h3>
-
-    <p v-if="cargandoPropuestas" class="subtitle">Cargando propuestas...</p>
-
-    <div v-else-if="propuestasEstudiante.length === 0" class="proposal-item">
-      <p class="subtitle" style="margin-bottom: 0;">
-        Aún no has registrado ninguna propuesta de título.
-      </p>
-    </div>
-
-    <div
-      v-for="(prop, idx) in propuestasEstudiante"
-      :key="prop.id"
-      class="proposal-item"
-      :style="prop.propuesta_padre_id ? 'margin-left: 16px; border-left: 3px solid #0d9488; background: #f8fafc;' : ''"
-    >
-      <div style="display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: center;">
-        <div>
-          <strong>Propuesta {{ obtenerCodigoPropuesta(prop, idx) }} — {{ prop.titulo }}</strong>
-          <span
-            v-if="prop.propuesta_padre_id"
-            class="role-tag badge-modificacion"
-            style="margin-top: 0; margin-left: 6px;"
-          >
-            Modificada
-          </span>
-        </div>
-        <div>
-          <span
-            class="role-tag"
-            :class="claseBadgeEstatus(prop.estatus)"
-            style="margin-top: 0;"
-          >
-            {{ textoEstatus(prop.estatus) }}
-          </span>
-          <span
-            v-if="prop.a_destiempo"
-            class="role-tag badge-rechazado"
-            style="margin-top: 0;"
-          >
-            A destiempo
-          </span>
-        </div>
-      </div>
-
-      <p style="font-size: 0.9rem; color: #334155; margin-top: 8px; line-height: 1.45;">
-        {{ prop.descripcion }}
-      </p>
-
-      <p style="font-size: 0.82rem; color: #64748b; margin-top: 8px;">
-        Ronda: <strong>{{ prop.ronda }}</strong> | Etapa actual: <strong>{{ textoEtapa(prop.etapa_actual) }}</strong>
-        <span v-if="prop.creado_en"> | Enviada: {{ formatearFecha(prop.creado_en) }}</span>
-      </p>
-
-      <div
-        v-if="prop.observacion_docente"
-        style="background: #f0f9ff; border-left: 3px solid #0284c7; padding: 8px 10px; margin-top: 8px; font-size: 0.86rem; color: #0c4a6e;"
-      >
-        <strong>Observación del docente de sección:</strong> {{ prop.observacion_docente }}
-      </div>
-
-      <div
-        v-if="prop.observacion_comision"
-        style="background: #f0fdfa; border-left: 3px solid #0d9488; padding: 8px 10px; margin-top: 8px; font-size: 0.86rem; color: #115e59;"
-      >
-        <strong>Dictamen / Observación de la comisión:</strong> {{ prop.observacion_comision }}
-      </div>
-
-      <!-- Botón individual para enviar propuesta aprobada a Defensa Presencial -->
-      <div v-if="puedeEnviarPropuestaADefensa(prop)" style="margin-top: 10px;">
-        <button
-          type="button"
-          class="btn btn-success"
-          style="width: auto; padding: 6px 12px; font-size: 0.85rem;"
-          :disabled="tieneRevisionPendientePrevia || Number(enviandoPropuestaDefensaId) === Number(prop.id)"
-          @click="enviarPropuestaADefensaPresencial(prop, idx)"
-        >
-          {{ Number(enviandoPropuestaDefensaId) === Number(prop.id)
-            ? 'Enviando a Defensa Presencial...'
-            : 'Enviar a Defensa Presencial' }}
-        </button>
-        <p
-          v-if="tieneRevisionPendientePrevia"
-          class="subtitle"
-          style="margin-top: 6px; margin-bottom: 0; font-size: 0.8rem;"
-        >
-          Completa primero la revisión de tus propuestas pendientes para habilitar el pase a Defensa Presencial.
+  <!-- 2. Formulario para enviar o reemplazar propuestas -->
+  <section v-if="puedeEnviarNuevaPropuesta" class="estudiante-section-card">
+    <div class="estudiante-section-header">
+      <div>
+        <h3 class="estudiante-section-title">
+          {{ propuestasPrincipalesEstudiante.length === 0 ? 'Registrar propuestas de título (Ronda 1)' : 'Registrar nuevas propuestas de reemplazo (Ronda ' + siguienteRondaEstudiante + ')' }}
+        </h3>
+        <p class="estudiante-section-subtitle" v-if="propuestasPrincipalesEstudiante.length === 0">
+          Debes ingresar obligatoriamente <strong>3 propuestas</strong> (Propuesta 1, Propuesta 2 y Propuesta 3). Puedes añadir más como adicionales.
+        </p>
+        <p class="estudiante-section-subtitle" v-else>
+          Tienes <strong>{{ propuestasNoRechazadasEstudiante.length }}</strong>
+          {{ propuestasNoRechazadasEstudiante.length === 1 ? 'propuesta activa' : 'propuestas activas' }}.
+          Puedes registrar <strong>{{ cupoReemplazoPropuestas }}</strong>
+          {{ cupoReemplazoPropuestas === 1 ? 'nueva propuesta obligatoria' : 'nuevas propuestas obligatorias' }}
+          para completar tus 3 propuestas.
         </p>
       </div>
 
-      <!-- Botón y formulario para agregar propuesta modificada según los votos de modificación recibidos -->
-      <div v-if="puedeAgregarPropuestaModificada(prop)" style="margin-top: 10px;">
-        <button
-          type="button"
-          class="btn btn-primary"
-          style="width: auto; padding: 6px 12px; font-size: 0.85rem;"
-          @click="alternarFormularioModificada(prop)"
-        >
-          {{ Number(propuestaModificadaAbiertaId) === Number(prop.id)
-            ? 'Cerrar formulario de modificación'
-            : `Agregar propuesta modificada (${obtenerCupoRestanteModificadas(prop)} ${obtenerCupoRestanteModificadas(prop) === 1 ? 'disponible' : 'disponibles'})` }}
-        </button>
+      <span class="estudiante-section-pill">
+        {{ borradoresPropuestas.length }} {{ borradoresPropuestas.length === 1 ? 'borrador' : 'borradores' }}
+      </span>
+    </div>
 
+    <div class="estudiante-section-body">
+      <div v-if="entregaSeriaADestiempo" class="alert-waiting" style="margin-bottom: 0;">
+        <strong>Aviso de entrega a destiempo:</strong> La fecha límite de entrega ya venció. Si envías tus propuestas ahora, quedarán registradas con la etiqueta <strong>A destiempo</strong>.
+      </div>
+
+      <form @submit.prevent="crearPropuestasEstudiante" style="display: grid; gap: 14px;">
         <div
-          v-if="Number(propuestaModificadaAbiertaId) === Number(prop.id)"
-          class="proposal-form-box"
-          style="margin-top: 10px; background: #ffffff; border-color: #0284c7;"
+          v-for="(item, index) in borradoresPropuestas"
+          :key="index"
+          class="estudiante-prop-card"
+          :class="{ 'is-extra': index >= cupoReemplazoPropuestas }"
         >
-          <h4 style="margin-bottom: 6px; color: #0c4a6e;">
-            Nueva propuesta modificada: Propuesta {{ obtenerEtiquetaSiguienteModificada(prop, idx) }}
-          </h4>
-          <p class="subtitle" style="margin-bottom: 10px;">
-            Al enviarla, irá directamente a <strong>Defensa presencial</strong> sin pasar nuevamente por primer ni segundo filtro.
-          </p>
+          <div class="estudiante-prop-head">
+            <h4 class="estudiante-prop-heading">
+              <span>Propuesta {{ numeroInicialNuevaPropuesta + index }}</span>
+              <span v-if="index < cupoReemplazoPropuestas" class="estudiante-req-mark">*</span>
+              <span v-else class="estudiante-extra-badge">Adicional</span>
+            </h4>
 
-          <div class="field">
-            <label :for="'tituloMod_' + prop.id">Título de la propuesta modificada</label>
+            <button
+              v-if="index >= cupoReemplazoPropuestas"
+              type="button"
+              class="estudiante-remove-btn"
+              @click="eliminarBloquePropuesta(index)"
+            >
+              Quitar
+            </button>
+          </div>
+
+          <div class="estudiante-field">
+            <label class="estudiante-label" :for="'tituloProp_' + index">Título de la propuesta</label>
             <input
-              :id="'tituloMod_' + prop.id"
+              :id="'tituloProp_' + index"
+              class="estudiante-input"
               type="text"
-              v-model.trim="borradorPropuestaModificada.titulo"
-              placeholder="Escribe el título corregido de tu propuesta..."
+              v-model.trim="item.titulo"
+              placeholder="Ej. Sistema web progresivo para la gestión académica..."
               required
             />
           </div>
 
-          <div class="field" style="margin-bottom: 10px;">
-            <label :for="'descMod_' + prop.id">Descripción de la propuesta modificada</label>
+          <div class="estudiante-field">
+            <label class="estudiante-label" :for="'descProp_' + index">Descripción</label>
             <textarea
-              :id="'descMod_' + prop.id"
+              :id="'descProp_' + index"
+              class="estudiante-textarea"
               rows="3"
               maxlength="500"
-              v-model.trim="borradorPropuestaModificada.descripcion"
-              placeholder="Describe la versión modificada atendiendo las observaciones (máx. 500 caracteres)..."
+              v-model.trim="item.descripcion"
+              placeholder="Describe tu propuesta (máx. 500 caracteres)..."
               required
             ></textarea>
+            <span class="estudiante-counter">{{ (item.descripcion || '').length }} / 500</span>
           </div>
+        </div>
 
-          <div class="action-row">
-            <button
-              type="button"
-              class="btn btn-success"
-              :disabled="guardandoPropuestaModificada"
-              @click="guardarPropuestaModificada(prop, idx)"
-            >
-              {{ guardandoPropuestaModificada ? 'Enviando a Defensa Presencial...' : 'Enviar propuesta modificada a Defensa Presencial' }}
-            </button>
+        <div class="estudiante-actions-bar">
+          <div class="estudiante-actions-buttons">
             <button
               type="button"
               class="btn btn-secondary"
-              :disabled="guardandoPropuestaModificada"
-              @click="alternarFormularioModificada(prop)"
+              :disabled="guardandoPropuesta"
+              @click="agregarBloquePropuesta"
             >
-              Cancelar
+              + Agregar otra propuesta
+            </button>
+
+            <button type="submit" class="btn btn-success" :disabled="guardandoPropuesta">
+              {{ guardandoPropuesta ? 'Enviando propuestas...' : (borradoresPropuestas.length === 1 ? 'Enviar 1 propuesta a revisión' : 'Enviar ' + borradoresPropuestas.length + ' propuestas a revisión') }}
             </button>
           </div>
         </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- Aviso cuando no puede enviar más propuestas -->
+  <div v-else class="alert-waiting" style="margin-bottom: 0;">
+    <strong>Envío de propuestas pausado:</strong> {{ motivoBloqueoNuevaPropuesta }}
+  </div>
+
+  <!-- 3. Historial completo de propuestas -->
+  <section class="estudiante-section-card">
+    <div class="estudiante-section-header">
+      <div>
+        <h3 class="estudiante-section-title">Historial de mis propuestas</h3>
+        <p class="estudiante-section-subtitle">
+          Seguimiento de rondas, observaciones docentes y dictámenes de comisión.
+        </p>
+      </div>
+      <span class="estudiante-section-pill">{{ propuestasEstudiante.length }}</span>
+    </div>
+
+    <div class="estudiante-section-body">
+      <p v-if="cargandoPropuestas" class="estudiante-empty-msg">Cargando propuestas...</p>
+
+      <p v-else-if="propuestasEstudiante.length === 0" class="estudiante-empty-msg">
+        Aún no has registrado ninguna propuesta de título.
+      </p>
+
+      <div v-else class="estudiante-history-list">
+        <article
+          v-for="(prop, idx) in propuestasEstudiante"
+          :key="prop.id"
+          class="estudiante-history-item"
+          :class="{
+            'is-aprobado': prop.estatus === 'aprobado',
+            'is-modificacion': prop.estatus === 'aprobado_con_modificacion',
+            'is-rechazado': prop.estatus === 'rechazado'
+          }"
+          :style="prop.propuesta_padre_id ? 'margin-left: 16px; border-left-color: #0d9488; background: #f8fafc;' : ''"
+        >
+          <div class="estudiante-history-top">
+            <h4 class="estudiante-history-title">
+              Propuesta {{ obtenerCodigoPropuesta(prop, idx) }} — {{ prop.titulo }}
+              <span
+                v-if="prop.propuesta_padre_id"
+                class="role-tag badge-modificacion"
+                style="margin-top: 0; margin-left: 6px;"
+              >
+                Modificada
+              </span>
+            </h4>
+
+            <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+              <span
+                class="estudiante-status-badge"
+                :class="{
+                  'is-aprobado': prop.estatus === 'aprobado',
+                  'is-modificacion': prop.estatus === 'aprobado_con_modificacion',
+                  'is-rechazado': prop.estatus === 'rechazado'
+                }"
+              >
+                {{ textoEstatus(prop.estatus) }}
+              </span>
+              <span
+                v-if="prop.a_destiempo"
+                class="role-tag badge-rechazado"
+                style="margin-top: 0;"
+              >
+                A destiempo
+              </span>
+            </div>
+          </div>
+
+          <p class="estudiante-history-desc">{{ prop.descripcion }}</p>
+
+          <div class="estudiante-history-meta">
+            Ronda: <strong>{{ prop.ronda }}</strong> · Etapa actual: <strong>{{ textoEtapa(prop.etapa_actual) }}</strong>
+            <span v-if="prop.creado_en"> · Enviada: {{ formatearFecha(prop.creado_en) }}</span>
+          </div>
+
+          <div
+            v-if="prop.observacion_docente"
+            style="background: #f0f9ff; border-left: 3px solid #0284c7; padding: 8px 10px; border-radius: 8px; font-size: 0.86rem; color: #0c4a6e;"
+          >
+            <strong>Observación del docente de sección:</strong> {{ prop.observacion_docente }}
+          </div>
+
+          <div
+            v-if="prop.observacion_comision"
+            class="estudiante-obs-comision"
+            style="background: #f0fdfa; border-left: 3px solid #0d9488; padding: 8px 10px; border-radius: 8px; font-size: 0.86rem; color: #115e59;"
+          >
+            <strong>Dictamen / Observación de la comisión:</strong> {{ prop.observacion_comision }}
+          </div>
+
+          <!-- Botón individual para enviar propuesta aprobada a Defensa Presencial -->
+          <div v-if="puedeEnviarPropuestaADefensa(prop)" style="margin-top: 6px;">
+            <button
+              type="button"
+              class="btn btn-success"
+              style="width: auto; padding: 6px 12px; font-size: 0.85rem;"
+              :disabled="tieneRevisionPendientePrevia || Number(enviandoPropuestaDefensaId) === Number(prop.id)"
+              @click="enviarPropuestaADefensaPresencial(prop, idx)"
+            >
+              {{ Number(enviandoPropuestaDefensaId) === Number(prop.id)
+                ? 'Enviando a Defensa Presencial...'
+                : 'Enviar a Defensa Presencial' }}
+            </button>
+            <p
+              v-if="tieneRevisionPendientePrevia"
+              class="subtitle"
+              style="margin-top: 6px; margin-bottom: 0; font-size: 0.8rem;"
+            >
+              Completa primero la revisión de tus propuestas pendientes para habilitar el pase a Defensa Presencial.
+            </p>
+          </div>
+
+          <!-- Formulario para agregar propuesta modificada -->
+          <div v-if="puedeAgregarPropuestaModificada(prop)" style="margin-top: 6px;">
+            <button
+              type="button"
+              class="btn btn-primary"
+              style="width: auto; padding: 6px 12px; font-size: 0.85rem;"
+              @click="alternarFormularioModificada(prop)"
+            >
+              {{ Number(propuestaModificadaAbiertaId) === Number(prop.id)
+                ? 'Cerrar formulario de modificación'
+                : `Agregar propuesta modificada (${obtenerCupoRestanteModificadas(prop)} ${obtenerCupoRestanteModificadas(prop) === 1 ? 'disponible' : 'disponibles'})` }}
+            </button>
+
+            <div
+              v-if="Number(propuestaModificadaAbiertaId) === Number(prop.id)"
+              class="estudiante-prop-card"
+              style="margin-top: 10px; background: #ffffff; border-left-color: #0284c7;"
+            >
+              <h4 class="estudiante-prop-heading" style="color: #0c4a6e;">
+                Nueva propuesta modificada: Propuesta {{ obtenerEtiquetaSiguienteModificada(prop, idx) }}
+              </h4>
+              <p class="subtitle" style="margin: 0;">
+                Al enviarla, irá directamente a <strong>Defensa presencial</strong> sin pasar nuevamente por primer ni segundo filtro.
+              </p>
+
+              <div class="estudiante-field">
+                <label class="estudiante-label" :for="'tituloMod_' + prop.id">Título de la propuesta modificada</label>
+                <input
+                  :id="'tituloMod_' + prop.id"
+                  class="estudiante-input"
+                  type="text"
+                  v-model.trim="borradorPropuestaModificada.titulo"
+                  placeholder="Escribe el título corregido de tu propuesta..."
+                  required
+                />
+              </div>
+
+              <div class="estudiante-field">
+                <label class="estudiante-label" :for="'descMod_' + prop.id">Descripción de la propuesta modificada</label>
+                <textarea
+                  :id="'descMod_' + prop.id"
+                  class="estudiante-textarea"
+                  rows="3"
+                  maxlength="500"
+                  v-model.trim="borradorPropuestaModificada.descripcion"
+                  placeholder="Describe la versión modificada atendiendo las observaciones (máx. 500 caracteres)..."
+                  required
+                ></textarea>
+                <span class="estudiante-counter">{{ (borradorPropuestaModificada.descripcion || '').length }} / 500</span>
+              </div>
+
+              <div class="estudiante-actions-buttons">
+                <button
+                  type="button"
+                  class="btn btn-success"
+                  :disabled="guardandoPropuestaModificada"
+                  @click="guardarPropuestaModificada(prop, idx)"
+                >
+                  {{ guardandoPropuestaModificada ? 'Enviando a Defensa Presencial...' : 'Enviar propuesta modificada a Defensa Presencial' }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  :disabled="guardandoPropuestaModificada"
+                  @click="alternarFormularioModificada(prop)"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
       </div>
     </div>
-  </div>
+  </section>
 </div>

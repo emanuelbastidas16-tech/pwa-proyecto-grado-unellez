@@ -1,0 +1,372 @@
+/* ==========================================================================
+   VISTA DEL ESTUDIANTE — PWA UNELLEZ (CSS MODULAR, CERO BUILD)
+   ========================================================================== */
+
+.estudiante-panel {
+  --est-azul-oscuro: #0f3d6e;
+  --est-azul-medio: #1d4ed8;
+  --est-azul-borde: #93c5fd;
+  --est-superficie: #ffffff;
+  --est-fondo-suave: #f8fafc;
+  --est-texto: #0f172a;
+  --est-texto-secundario: #475569;
+  --est-borde: #cbd5e1;
+
+  display: grid;
+  gap: 20px;
+  color: var(--est-texto);
+}
+
+/* 1. Ficha de identidad y plazo */
+.estudiante-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.estudiante-meta-card {
+  background: var(--est-superficie);
+  border: 1px solid var(--est-borde);
+  border-left: 4px solid var(--est-azul-medio);
+  border-radius: 14px;
+  padding: 12px 14px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+}
+
+.estudiante-meta-card.is-deadline {
+  border-left-color: #b45309;
+  background: #fffbeb;
+  border-color: #fcd34d;
+}
+
+.estudiante-meta-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--est-texto-secundario);
+  margin-bottom: 4px;
+}
+
+.estudiante-meta-value {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--est-texto);
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+/* 2. Contenedor de sección (Registro / Reemplazo / Historial) */
+.estudiante-section-card {
+  background: var(--est-superficie);
+  border: 1.5px solid var(--est-azul-borde);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.07);
+}
+
+.estudiante-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px 20px;
+  background: linear-gradient(135deg, var(--est-azul-oscuro) 0%, var(--est-azul-medio) 100%);
+  color: #ffffff;
+}
+
+.estudiante-section-title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.estudiante-section-subtitle {
+  margin: 3px 0 0 0;
+  font-size: 0.86rem;
+  color: rgba(255, 255, 255, 0.9);
+  line-height: 1.35;
+}
+
+.estudiante-section-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.estudiante-section-body {
+  padding: 18px 20px;
+  display: grid;
+  gap: 14px;
+}
+
+/* 3. Tarjetas de propuesta en formulario */
+.estudiante-prop-card {
+  background: var(--est-fondo-suave);
+  border: 1px solid var(--est-borde);
+  border-left: 4px solid var(--est-azul-oscuro);
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: grid;
+  gap: 10px;
+}
+
+.estudiante-prop-card.is-extra {
+  border-left-color: #0284c7;
+  background: #f0f9ff;
+}
+
+.estudiante-prop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.estudiante-prop-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--est-texto);
+}
+
+.estudiante-req-mark {
+  color: #b91c1c;
+  font-weight: 900;
+}
+
+.estudiante-extra-badge {
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: var(--est-azul-oscuro);
+  border: 1px solid #93c5fd;
+}
+
+.estudiante-remove-btn {
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1px solid #fca5a5;
+  background: #dc2626;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.estudiante-remove-btn:hover {
+  background: #b91c1c;
+}
+
+.estudiante-field {
+  display: grid;
+  gap: 5px;
+}
+
+.estudiante-label {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #1e293b;
+}
+
+.estudiante-input,
+.estudiante-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1.5px solid #94a3b8;
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--est-texto);
+  font-family: inherit;
+  font-size: 0.92rem;
+  padding: 10px 12px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.estudiante-textarea {
+  min-height: 96px;
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.estudiante-input:focus,
+.estudiante-textarea:focus {
+  outline: none;
+  border-color: var(--est-azul-medio);
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15);
+}
+
+.estudiante-counter {
+  justify-self: end;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--est-texto-secundario);
+}
+
+/* Barra de acciones de envío */
+.estudiante-actions-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #f1f5f9;
+  border: 1px solid var(--est-borde);
+}
+
+.estudiante-actions-buttons {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* 4. Historial de propuestas */
+.estudiante-history-list {
+  display: grid;
+  gap: 12px;
+}
+
+.estudiante-history-item {
+  border: 1px solid var(--est-borde);
+  border-left: 4px solid #64748b;
+  border-radius: 14px;
+  padding: 14px 16px;
+  background: #ffffff;
+  display: grid;
+  gap: 8px;
+}
+
+.estudiante-history-item.is-aprobado {
+  border-left-color: #16a34a;
+}
+
+.estudiante-history-item.is-modificacion {
+  border-left-color: #d97706;
+}
+
+.estudiante-history-item.is-rechazado {
+  border-left-color: #dc2626;
+}
+
+.estudiante-history-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.estudiante-history-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--est-texto);
+  line-height: 1.35;
+}
+
+.estudiante-status-badge {
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+  background: #e0f2fe;
+  color: #075985;
+  border: 1px solid #7dd3fc;
+}
+
+.estudiante-status-badge.is-aprobado {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #86efac;
+}
+
+.estudiante-status-badge.is-modificacion {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fcd34d;
+}
+
+.estudiante-status-badge.is-rechazado {
+  background: #fee2e2;
+  color: #991b1b;
+  border-color: #fca5a5;
+}
+
+.estudiante-history-desc {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 0.9rem;
+  color: #1e293b;
+  line-height: 1.45;
+}
+
+.estudiante-history-meta {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--est-texto-secundario);
+}
+
+.estudiante-empty-msg {
+  margin: 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px dashed #94a3b8;
+  color: var(--est-texto-secundario);
+  font-size: 0.92rem;
+}
+
+@media (max-width: 900px) {
+  .estudiante-meta-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .estudiante-meta-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .estudiante-history-top {
+    flex-direction: column;
+  }
+
+  .estudiante-actions-buttons,
+  .estudiante-actions-buttons .btn {
+    width: 100%;
+  }
+}
+
+.estudiante-history-item {
+  overflow: hidden;
+}
+
+.estudiante-history-item.is-rechazado .estudiante-obs-comision {
+  background: #fef2f2 !important;
+  border-left-color: #dc2626 !important;
+  color: #7f1d1d !important;
+}
+
+.estudiante-meta-grid.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
