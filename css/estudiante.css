@@ -522,12 +522,6 @@
   border-left-color: #dc2626;
 }
 
-.estudiante-history-item.is-rechazado .estudiante-obs-comision {
-  background: #fef2f2 !important;
-  border-left-color: #dc2626 !important;
-  color: #7f1d1d !important;
-}
-
 .estudiante-history-top {
   display: flex;
   align-items: flex-start;
@@ -659,6 +653,70 @@
   color: #64748b;
 }
 
+/* Tarjetas de observación (docente y comisión) */
+.estudiante-obs-card {
+  border-radius: 12px;
+  padding: 12px 16px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  display: grid;
+  gap: 6px;
+}
+
+.estudiante-obs-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.estudiante-obs-head svg {
+  flex: 0 0 auto;
+}
+
+.estudiante-obs-text {
+  margin: 0;
+  padding-left: 22px;
+  font-size: 0.94rem;
+  font-weight: 500;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.estudiante-obs-card.is-docente {
+  background: #f0f9ff;
+  border-color: #bae6fd;
+  color: #0c4a6e;
+}
+
+.estudiante-obs-card.is-comision {
+  background: #f0fdfa;
+  border-color: #99f6e4;
+  color: #115e59;
+}
+
+.estudiante-obs-card.is-modificacion {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  color: #15803d;
+}
+
+.estudiante-obs-card.is-modificacion .estudiante-obs-text {
+  color: #166534;
+}
+
+.estudiante-obs-card.is-rechazada {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+.estudiante-obs-card.is-rechazada .estudiante-obs-text {
+  color: #991b1b;
+}
+
 .estudiante-empty-msg {
   margin: 0;
   padding: 16px;
@@ -708,5 +766,73 @@
   .estudiante-add-btn,
   .estudiante-submit-btn {
     width: 100%;
+  }
+}
+
+/* Tarjeta horizontal de envío pausado (armonizada con fecha límite) */
+.estudiante-paused-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: linear-gradient(90deg, #fffbeb 0%, #ffffff 70%);
+  border: 1px solid #fde68a;
+  border-radius: 16px;
+  padding: 14px 18px 14px 22px;
+  overflow: hidden;
+  box-shadow: 0 6px 18px rgba(146, 64, 14, 0.06);
+}
+
+.estudiante-paused-banner::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 5px;
+  border-radius: 0 999px 999px 0;
+  background: #d97706;
+}
+
+.estudiante-paused-icon {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fcd34d;
+}
+
+.estudiante-paused-content {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.estudiante-paused-eyebrow {
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #b45309;
+  line-height: 1.2;
+}
+
+.estudiante-paused-text {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: var(--est-texto);
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+@media (max-width: 560px) {
+  .estudiante-paused-banner {
+    padding: 12px 14px 12px 18px;
+    gap: 12px;
   }
 }
