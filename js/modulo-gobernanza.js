@@ -24,6 +24,7 @@ window.ModuloGobernanza = {
       cargandoGobernanza: false,
       procesandoRolDocenteId: null,
       filtroBusquedaDocente: '',
+      filtroCargoJefeDocente: 'todos',
       cargoExtraSeleccionado: {},
       mostrarModalCrearPeriodo: false,
       mostrarTodosPeriodosSubprograma: false,
@@ -123,6 +124,47 @@ window.ModuloGobernanza = {
       const inicio = (paginaSegura - 1) * this.tamanoPaginaDocentesGobernanza;
       return lista.slice(inicio, inicio + this.tamanoPaginaDocentesGobernanza);
     },
+
+    conteosDocentesJefePrograma() {
+      const lista = Array.isArray(this.todosDocentes) ? this.todosDocentes : [];
+      const periodoId = this.periodoConsultaJefeProgramaId;
+      let proyecto = 0;
+      let comision = 0;
+      let sinCargo = 0;
+
+      lista.forEach(doc => {
+        const roles = this.obtenerRolesDeDocenteEnPeriodo(doc.id, periodoId);
+        if (roles.length === 0 && !doc.es_superusuario) sinCargo += 1;
+        if (roles.some(r => r.cargo === 'docente_proyecto_grado')) proyecto += 1;
+        if (roles.some(r => r.cargo === 'comision_jurado')) comision += 1;
+      });
+
+      return {
+        todos: lista.length,
+        proyecto,
+        comision,
+        sinCargo
+      };
+    },
+
+    docentesFiltradosJefePrograma() {
+      const q = (this.filtroBusquedaJefeDocente || '').trim().toLowerCase();
+      const filtro = this.filtroCargoJefeDocente || 'todos';
+      const periodoId = this.periodoConsultaJefeProgramaId;
+
+      return (this.todosDocentes || []).filter(doc => {
+        if (q) {
+          const texto = `${doc.nombre || ''} ${doc.apellido || ''} ${doc.cedula || ''}`.toLowerCase();
+          if (!texto.includes(q)) return false;
+        }
+        const roles = this.obtenerRolesDeDocenteEnPeriodo(doc.id, periodoId);
+        if (filtro === 'proyecto') return roles.some(r => r.cargo === 'docente_proyecto_grado');
+        if (filtro === 'comision') return roles.some(r => r.cargo === 'comision_jurado');
+        if (filtro === 'sin_cargo') return roles.length === 0 && !doc.es_superusuario;
+        return true;
+      });
+    },
+
     docentesProyectoGradoDisponibles() {
       const idsConRol = new Set(
         this.todasAsignacionesRoles
@@ -352,9 +394,15 @@ window.ModuloGobernanza = {
       this.cargandoGobernanza = false;
       this.procesandoRolDocenteId = null;
       this.filtroBusquedaDocente = '';
+      this.filtroBusquedaJefeDocente = '';
+      this.filtroCargoJefeDocente = 'todos';
       this.cargoExtraSeleccionado = {};
       this.mostrarModalCrearSeccion = false;
       this.seccionModalReasignar = null;
+    },
+
+    seleccionarFiltroCargoJefeDocente(filtro) {
+      this.filtroCargoJefeDocente = filtro;
     },
 
     abrirModalCrearPeriodo() {
