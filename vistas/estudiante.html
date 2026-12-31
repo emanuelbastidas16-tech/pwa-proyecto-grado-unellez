@@ -217,7 +217,7 @@
           <div class="estudiante-history-top">
             <div class="estudiante-history-heading-group">
               <div class="estudiante-history-kicker">
-                <span>Propuesta {{ obtenerCodigoPropuesta(prop, idx) }}</span>
+                <span class="estudiante-prop-pill">Propuesta {{ obtenerCodigoPropuesta(prop, idx) }}</span>
                 <span
                   v-if="prop.propuesta_padre_id"
                   class="role-tag badge-modificacion"
@@ -240,8 +240,79 @@
                   'is-rechazado': prop.estatus === 'rechazado'
                 }"
               >
-                {{ textoEstatus(prop.estatus) }}
+                <!-- Aprobada -->
+                <svg
+                  v-if="prop.estatus === 'aprobado'"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="9 12 11 14 15 10"></polyline>
+                </svg>
+
+                <!-- Rechazada -->
+                <svg
+                  v-else-if="prop.estatus === 'rechazado'"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.4"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+
+                <!-- Aprobada con modificación -->
+                <svg
+                  v-else-if="prop.estatus === 'aprobado_con_modificacion'"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <path d="M12 18h6"></path>
+                  <path d="M15 15l3 3-3 3"></path>
+                </svg>
+
+                <!-- Pendiente de revisión -->
+                <svg
+                  v-else
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+
+                <span>{{ textoEstatus(prop.estatus) }}</span>
               </span>
+
               <span
                 v-if="prop.a_destiempo"
                 class="role-tag badge-rechazado"

@@ -537,7 +537,7 @@
 
 .estudiante-history-heading-group {
   display: grid;
-  gap: 3px;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -546,16 +546,24 @@
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  font-size: 0.75rem;
+}
+
+.estudiante-prop-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
   font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.02em;
+  background: #eff6ff;
   color: var(--est-azul-oscuro);
+  border: 1px solid #bfdbfe;
 }
 
 .estudiante-history-title {
   margin: 0;
-  font-size: 0.98rem;
+  font-size: 1rem;
   font-weight: 800;
   color: var(--est-texto);
   line-height: 1.35;
@@ -570,6 +578,9 @@
 }
 
 .estudiante-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding: 4px 11px;
   border-radius: 999px;
   font-size: 0.78rem;
@@ -578,6 +589,10 @@
   background: #e0f2fe;
   color: #075985;
   border: 1px solid #7dd3fc;
+}
+
+.estudiante-status-badge svg {
+  flex: 0 0 auto;
 }
 
 .estudiante-status-badge.is-aprobado {
@@ -599,14 +614,27 @@
 }
 
 .estudiante-history-desc {
+  position: relative;
   margin: 0;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  padding: 11px 14px 11px 18px;
+  border-radius: 12px;
+  background: #f0f7ff;
+  border: 1px solid #bfdbfe;
   font-size: 0.9rem;
-  color: #1e293b;
-  line-height: 1.45;
+  color: #0f172a;
+  line-height: 1.5;
+  overflow: hidden;
+}
+
+.estudiante-history-desc::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 4px;
+  border-radius: 0 999px 999px 0;
+  background: var(--est-azul-medio);
 }
 
 .estudiante-history-meta {
