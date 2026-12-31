@@ -1,37 +1,62 @@
 <div class="estudiante-panel">
+  <!-- Miga de pan + Banner hero al estilo de los demás perfiles -->
+  <nav class="estudiante-breadcrumb" aria-label="Ubicación">
+    <span>Espacio del estudiante</span>
+    <span class="estudiante-breadcrumb-sep" aria-hidden="true">›</span>
+    <strong class="estudiante-breadcrumb-current">Mis propuestas</strong>
+  </nav>
+
+  <header class="estudiante-hero">
+    <div class="estudiante-hero-copy">
+      <div class="estudiante-hero-eyebrow">
+        <span>Hola, {{ nombreUsuario || 'Estudiante' }}</span>
+        <span class="estudiante-hero-rule" aria-hidden="true"></span>
+      </div>
+      <h2 class="estudiante-hero-title">
+        Mis propuestas de grado
+      </h2>
+      <p class="estudiante-hero-subtitle">
+        Un espacio para registrar tus ideas y acompañar cada paso de su evaluación, desde el primer filtro hasta la defensa presencial.
+      </p>
+    </div>
+  </header>
+
   <!-- 1. Plazo de entrega (identidad solo en "Mi perfil") -->
   <div
     class="estudiante-meta-grid is-single"
     v-if="fechaLimiteEfectivaSeccion"
   >
     <div
-      class="estudiante-meta-card"
+      class="estudiante-deadline-banner"
       :class="{ 'is-deadline': entregaSeriaADestiempo }"
     >
-      <span class="estudiante-meta-label">Fecha límite de entrega</span>
-      <div class="estudiante-meta-value">
-        {{ formatearFecha(fechaLimiteEfectivaSeccion) }}
-        <span
-          v-if="entregaSeriaADestiempo"
-          class="role-tag badge-rechazado"
-          style="margin-top: 6px; display: inline-block;"
-        >
-          Plazo cumplido (a destiempo)
-        </span>
+      <div class="estudiante-deadline-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+      </div>
+
+      <div class="estudiante-deadline-content">
+        <span class="estudiante-deadline-label">Fecha límite de entrega</span>
+        <div class="estudiante-deadline-row">
+          <span class="estudiante-deadline-value">{{ formatearFecha(fechaLimiteEfectivaSeccion) }}</span>
+          <span
+            v-if="entregaSeriaADestiempo"
+            class="role-tag badge-rechazado"
+            style="margin-top: 0;"
+          >
+            Plazo cumplido (a destiempo)
+          </span>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Mensajes de estado -->
-  <div v-if="mensajePropuestaOk" class="alert-success">{{ mensajePropuestaOk }}</div>
+  <!-- Mensajes de error -->
   <div v-if="errorPropuesta" class="alert-error">{{ errorPropuesta }}</div>
-
-  <div v-if="yaEstaEnDefensaPresencial" class="alert-success">
-    <strong>Fase actual: Defensa Presencial.</strong>
-    Tienes {{ propuestasEnDefensaPendientesEstudiante.length }}
-    {{ propuestasEnDefensaPendientesEstudiante.length === 1 ? 'propuesta pendiente' : 'propuestas pendientes' }}
-    en la fase de defensa presencial.
-  </div>
 
   <!-- 2. Formulario para enviar o reemplazar propuestas -->
   <section v-if="puedeEnviarNuevaPropuesta" class="estudiante-section-card">
@@ -117,15 +142,35 @@
           <div class="estudiante-actions-buttons">
             <button
               type="button"
-              class="btn btn-secondary"
+              class="estudiante-add-btn"
               :disabled="guardandoPropuesta"
               @click="agregarBloquePropuesta"
             >
-              + Agregar otra propuesta
+              <span class="estudiante-add-icon" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+              </span>
+              <span>Agregar otra propuesta</span>
             </button>
 
-            <button type="submit" class="btn btn-success" :disabled="guardandoPropuesta">
-              {{ guardandoPropuesta ? 'Enviando propuestas...' : (borradoresPropuestas.length === 1 ? 'Enviar 1 propuesta a revisión' : 'Enviar ' + borradoresPropuestas.length + ' propuestas a revisión') }}
+            <button type="submit" class="estudiante-submit-btn" :disabled="guardandoPropuesta">
+              <span class="estudiante-submit-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="22" y1="2" x2="11" y2="13"></line>
+                  <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                </svg>
+              </span>
+              <span>
+                {{ guardandoPropuesta ? 'Enviando propuestas...' : (borradoresPropuestas.length === 1 ? 'Enviar 1 propuesta a revisión' : 'Enviar ' + borradoresPropuestas.length + ' propuestas a revisión') }}
+              </span>
+              <span class="estudiante-submit-arrow" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                  <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+              </span>
             </button>
           </div>
         </div>
@@ -170,18 +215,23 @@
           :style="prop.propuesta_padre_id ? 'margin-left: 16px; border-left-color: #0d9488; background: #f8fafc;' : ''"
         >
           <div class="estudiante-history-top">
-            <h4 class="estudiante-history-title">
-              Propuesta {{ obtenerCodigoPropuesta(prop, idx) }} — {{ prop.titulo }}
-              <span
-                v-if="prop.propuesta_padre_id"
-                class="role-tag badge-modificacion"
-                style="margin-top: 0; margin-left: 6px;"
-              >
-                Modificada
-              </span>
-            </h4>
+            <div class="estudiante-history-heading-group">
+              <div class="estudiante-history-kicker">
+                <span>Propuesta {{ obtenerCodigoPropuesta(prop, idx) }}</span>
+                <span
+                  v-if="prop.propuesta_padre_id"
+                  class="role-tag badge-modificacion"
+                  style="margin-top: 0;"
+                >
+                  Modificada
+                </span>
+              </div>
+              <h4 class="estudiante-history-title">
+                {{ prop.titulo }}
+              </h4>
+            </div>
 
-            <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+            <div class="estudiante-history-badges">
               <span
                 class="estudiante-status-badge"
                 :class="{
@@ -205,8 +255,32 @@
           <p class="estudiante-history-desc">{{ prop.descripcion }}</p>
 
           <div class="estudiante-history-meta">
-            Ronda: <strong>{{ prop.ronda }}</strong> · Etapa actual: <strong>{{ textoEtapa(prop.etapa_actual) }}</strong>
-            <span v-if="prop.creado_en"> · Enviada: {{ formatearFecha(prop.creado_en) }}</span>
+            <span class="estudiante-history-meta-item">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                <polyline points="2 17 12 22 22 17"></polyline>
+                <polyline points="2 12 12 17 22 12"></polyline>
+              </svg>
+              <span>Ronda <strong>{{ prop.ronda }}</strong></span>
+            </span>
+
+            <span class="estudiante-history-meta-item">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+              <span>Etapa actual: <strong>{{ textoEtapa(prop.etapa_actual) }}</strong></span>
+            </span>
+
+            <span v-if="prop.creado_en" class="estudiante-history-meta-item">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+              <span>Enviada: {{ formatearFecha(prop.creado_en) }}</span>
+            </span>
           </div>
 
           <div
@@ -228,14 +302,27 @@
           <div v-if="puedeEnviarPropuestaADefensa(prop)" style="margin-top: 6px;">
             <button
               type="button"
-              class="btn btn-success"
-              style="width: auto; padding: 6px 12px; font-size: 0.85rem;"
+              class="estudiante-submit-btn estudiante-submit-btn--compact"
               :disabled="tieneRevisionPendientePrevia || Number(enviandoPropuestaDefensaId) === Number(prop.id)"
               @click="enviarPropuestaADefensaPresencial(prop, idx)"
             >
-              {{ Number(enviandoPropuestaDefensaId) === Number(prop.id)
-                ? 'Enviando a Defensa Presencial...'
-                : 'Enviar a Defensa Presencial' }}
+              <span class="estudiante-submit-icon" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="22" y1="2" x2="11" y2="13"></line>
+                  <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                </svg>
+              </span>
+              <span>
+                {{ Number(enviandoPropuestaDefensaId) === Number(prop.id)
+                  ? 'Enviando a Defensa Presencial...'
+                  : 'Enviar a Defensa Presencial' }}
+              </span>
+              <span class="estudiante-submit-arrow" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                  <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+              </span>
             </button>
             <p
               v-if="tieneRevisionPendientePrevia"
