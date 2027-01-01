@@ -47,6 +47,37 @@ window.ModuloComision = {
       this.errorDocente = '';
 
       try {
+        // 1. Resolver el ID del período académico activo
+        let periodoActivoId = null;
+
+        if (this.periodoActivoId !== undefined && this.periodoActivoId !== null) {
+          periodoActivoId = Number(this.periodoActivoId);
+        } else if (Array.isArray(this.periodosAcademicos) && this.periodosAcademicos.length > 0) {
+          const perActivo = this.periodosAcademicos.find(p => Boolean(p.activo));
+          if (perActivo) periodoActivoId = Number(perActivo.id);
+        }
+
+        if (!periodoActivoId) {
+          const { data: perActivoDb, error: errPer } = await window.sbClient
+            .from('periodos_academicos')
+            .select('id')
+            .eq('activo', true)
+            .maybeSingle();
+
+          if (errPer) {
+            console.warn('No se pudo consultar el período académico activo:', errPer);
+          } else if (perActivoDb?.id) {
+            periodoActivoId = Number(perActivoDb.id);
+          }
+        }
+
+        if (!periodoActivoId) {
+          this.propuestasComision = [];
+          this.estudianteComisionSeleccionadoId = null;
+          return;
+        }
+
+        // 2. Cargar propuestas candidatas en segundo filtro
         const { data: propuestas, error: errProp } = await window.sbClient
           .from('propuestas')
           .select('*')
@@ -68,59 +99,17 @@ window.ModuloComision = {
           return;
         }
 
-        const idsPropuestas = propuestas.map(p => p.id);
-        const mapaMiVoto = {};
-        if (this.usuarioAuth?.id && idsPropuestas.length > 0) {
-          const { data: misVotos } = await window.sbClient
-            .from('votos_comision')
-            .select('propuesta_id, voto, observacion, le_gusta')
-            .eq('jurado_id', this.usuarioAuth.id)
-            .in('propuesta_id', idsPropuestas);
-
-          (misVotos || []).forEach(v => {
-            mapaMiVoto[v.propuesta_id] = {
-              voto: String(v.voto || '').trim().toLowerCase(),
-              observacion: v.observacion || '',
-              le_gusta: Boolean(v.le_gusta)
-            };
-          });
-        }
-
-        const propuestasVisiblesJurado = propuestas.filter(p => {
-          const votoPrevio = mapaMiVoto[p.id];
-          if (!votoPrevio) return true;
-          return votoPrevio.voto === 'aprobar';
-        });
-
-        if (propuestasVisiblesJurado.length === 0) {
-          this.propuestasComision = [];
-          this.estudianteComisionSeleccionadoId = null;
-          return;
-        }
-
-        const idsEstudiantes = [
-          ...new Set(propuestasVisiblesJurado.map(p => p.estudiante_id).filter(Boolean))
+        // 3. Cargar estudiantes y secciones para filtrar estrictamente por período activo
+        const idsEstudiantesCandidatos = [
+          ...new Set(propuestas.map(p => p.estudiante_id).filter(Boolean))
         ];
 
-        let mapaNumero = new Map();
-        if (idsEstudiantes.length > 0) {
-          const { data: todasDelEstudiante, error: errTodas } = await window.sbClient
-            .from('propuestas')
-            .select('id, estudiante_id, creado_en')
-            .in('estudiante_id', idsEstudiantes)
-            .order('id', { ascending: true });
-
-          if (!errTodas && todasDelEstudiante) {
-            mapaNumero = this.construirNumeracionSegura(todasDelEstudiante).mapaNumero;
-          }
-        }
-
         let estudiantesData = [];
-        if (idsEstudiantes.length > 0) {
+        if (idsEstudiantesCandidatos.length > 0) {
           const { data: estRows, error: errEst } = await window.sbClient
             .from('estudiantes')
             .select('id, nombre, apellido, cedula, seccion_id')
-            .in('id', idsEstudiantes);
+            .in('id', idsEstudiantesCandidatos);
 
           if (errEst) {
             console.warn('No se pudieron cargar todos los datos de estudiantes en comisión:', errEst);
@@ -152,9 +141,69 @@ window.ModuloComision = {
             nombreCompleto: `${est.nombre || ''} ${est.apellido || ''}`.trim() || 'Estudiante',
             cedula: est.cedula || '',
             codigoSeccion: secInfo?.codigo_seccion || (est.seccion_id ? `ID ${est.seccion_id}` : ''),
-            periodoId: secInfo?.periodo_id || null
+            periodoId: secInfo?.periodo_id != null ? Number(secInfo.periodo_id) : null
           };
         });
+
+        // Filtrar propuestas que pertenecen al período académico activo
+        const propuestasPeriodoActivo = propuestas.filter(p => {
+          const estInfo = mapaEstudiantes[p.estudiante_id];
+          return estInfo && estInfo.periodoId === periodoActivoId;
+        });
+
+        if (propuestasPeriodoActivo.length === 0) {
+          this.propuestasComision = [];
+          this.estudianteComisionSeleccionadoId = null;
+          return;
+        }
+
+        // 4. Consultar votos previos solo para las propuestas del período activo
+        const idsPropuestas = propuestasPeriodoActivo.map(p => p.id);
+        const mapaMiVoto = {};
+        if (this.usuarioAuth?.id && idsPropuestas.length > 0) {
+          const { data: misVotos } = await window.sbClient
+            .from('votos_comision')
+            .select('propuesta_id, voto, observacion, le_gusta')
+            .eq('jurado_id', this.usuarioAuth.id)
+            .in('propuesta_id', idsPropuestas);
+
+          (misVotos || []).forEach(v => {
+            mapaMiVoto[v.propuesta_id] = {
+              voto: String(v.voto || '').trim().toLowerCase(),
+              observacion: v.observacion || '',
+              le_gusta: Boolean(v.le_gusta)
+            };
+          });
+        }
+
+        const propuestasVisiblesJurado = propuestasPeriodoActivo.filter(p => {
+          const votoPrevio = mapaMiVoto[p.id];
+          if (!votoPrevio) return true;
+          return votoPrevio.voto === 'aprobar';
+        });
+
+        if (propuestasVisiblesJurado.length === 0) {
+          this.propuestasComision = [];
+          this.estudianteComisionSeleccionadoId = null;
+          return;
+        }
+
+        const idsEstudiantesActivos = [
+          ...new Set(propuestasVisiblesJurado.map(p => p.estudiante_id).filter(Boolean))
+        ];
+
+        let mapaNumero = new Map();
+        if (idsEstudiantesActivos.length > 0) {
+          const { data: todasDelEstudiante, error: errTodas } = await window.sbClient
+            .from('propuestas')
+            .select('id, estudiante_id, creado_en')
+            .in('estudiante_id', idsEstudiantesActivos)
+            .order('id', { ascending: true });
+
+          if (!errTodas && todasDelEstudiante) {
+            mapaNumero = this.construirNumeracionSegura(todasDelEstudiante).mapaNumero;
+          }
+        }
 
         this.propuestasComision = propuestasVisiblesJurado.map(p => {
           const estInfo = mapaEstudiantes[p.estudiante_id] || {};
