@@ -249,7 +249,7 @@ window.ModuloGobernanza = {
       const propuestasModificadas = propuestasPeriodo.filter(p => Boolean(p.propuesta_padre_id)).length;
       const propuestasPrincipales = totalPropuestas - propuestasModificadas;
 
-      // Embudo por etapa actual
+      // Embudo por etapa actual (excluye propuestas rechazadas)
       const etapas = {
         primer_filtro: 0,
         segundo_filtro: 0,
@@ -294,20 +294,24 @@ window.ModuloGobernanza = {
         }
       });
 
-      const totalEtapasActivas =
-        etapas.primer_filtro +
-        etapas.segundo_filtro +
-        etapas.defensa_presencial +
-        etapas.finalizado;
-
       const pct = (valor, base) => (base > 0 ? Math.round((valor / base) * 100) : 0);
 
-      // Defensa presencial (en curso + ya defendidas/resueltas en defensa)
+      // Defensa presencial (histórico completo vs pendientes/activas)
       const propuestasEnDefensa = propuestasPeriodo.filter(
         p => p.etapa_actual === 'defensa_presencial'
       );
       const defensaPendientes = propuestasEnDefensa.filter(p => p.estatus === 'pendiente').length;
       const defensaResueltas = propuestasEnDefensa.filter(p => p.estatus !== 'pendiente').length;
+
+      // Solo propuestas activas en las 3 etapas visibles del cuadro
+      const etapasActivas = {
+        ...etapas,
+        defensa_presencial: defensaPendientes
+      };
+      const totalEtapasActivas =
+        etapasActivas.primer_filtro +
+        etapasActivas.segundo_filtro +
+        etapasActivas.defensa_presencial;
 
       // Desglose por sección
       const resumenSecciones = seccionesPeriodo.map(sec => {
@@ -320,7 +324,9 @@ window.ModuloGobernanza = {
         const conModSec = propsSec.filter(p => p.estatus === 'aprobado_con_modificacion').length;
         const rechazadasSec = propsSec.filter(p => p.estatus === 'rechazado').length;
         const pendientesSec = propsSec.filter(p => p.estatus === 'pendiente').length;
-        const enDefensaSec = propsSec.filter(p => p.etapa_actual === 'defensa_presencial').length;
+        const enDefensaSec = propsSec.filter(
+          p => p.etapa_actual === 'defensa_presencial' && p.estatus === 'pendiente'
+        ).length;
 
         return {
           id: sec.id,
@@ -346,15 +352,15 @@ window.ModuloGobernanza = {
         conteoCargos,
         totalEstudiantes: estudiantesPeriodo.length,
         totalPropuestas,
+        totalEtapasActivas,
         propuestasPrincipales,
         propuestasModificadas,
-        totalEtapasActivas,
         etapas: {
-          ...etapas,
-          pctPrimerFiltro: pct(etapas.primer_filtro, totalEtapasActivas),
-          pctSegundoFiltro: pct(etapas.segundo_filtro, totalEtapasActivas),
-          pctDefensa: pct(etapas.defensa_presencial, totalEtapasActivas),
-          pctFinalizado: pct(etapas.finalizado, totalEtapasActivas)
+          ...etapasActivas,
+          pctPrimerFiltro: pct(etapasActivas.primer_filtro, totalEtapasActivas),
+          pctSegundoFiltro: pct(etapasActivas.segundo_filtro, totalEtapasActivas),
+          pctDefensa: pct(etapasActivas.defensa_presencial, totalEtapasActivas),
+          pctFinalizado: 0
         },
         estatus: {
           ...estatus,
@@ -432,7 +438,7 @@ window.ModuloGobernanza = {
         this.mostrarModalCrearPeriodo = false;
       }
     },
-    
+
     etiquetaCargoSegura(cargo) {
       if (window.AppUtils && typeof window.AppUtils.textoCargo === 'function') {
         return window.AppUtils.textoCargo(cargo);
@@ -473,10 +479,12 @@ window.ModuloGobernanza = {
     docenteTieneCargoEnPeriodo(docenteId, cargo, periodoId) {
       return this.obtenerRolesDeDocenteEnPeriodo(docenteId, periodoId).some(r => r.cargo === cargo);
     },
+
     seleccionarFiltroCargoDocente(filtro) {
       this.filtroCargoDocente = filtro;
       this.paginaDocentesGobernanza = 1;
     },
+
     obtenerTitulosDocente(docente) {
       if (!docente || typeof docente !== 'object') return [];
 
@@ -528,6 +536,7 @@ window.ModuloGobernanza = {
         .map(t => t.trim())
         .filter(Boolean);
     },
+
     cambiarPaginaDocentesGobernanza(delta) {
       const siguiente = this.paginaDocentesGobernanza + delta;
       if (siguiente >= 1 && siguiente <= this.totalPaginasDocentesGobernanza) {
@@ -556,7 +565,7 @@ window.ModuloGobernanza = {
       if (cargo === 'comision_jurado') return 'is-comision';
       return 'is-coordinacion';
     },
-    
+
     async cargarDatosGobernanza(opciones = {}) {
       const silencioso = Boolean(opciones?.silencioso);
 
@@ -744,7 +753,6 @@ window.ModuloGobernanza = {
           return;
         }
 
-        // Actualización inmediata en memoria sin alerta verde ni desmontaje
         this.periodosAcademicos = this.periodosAcademicos.map(p => ({
           ...p,
           activo: Number(p.id) === Number(periodo.id)
@@ -905,6 +913,7 @@ window.ModuloGobernanza = {
         this.guardandoSeccionSubprograma = false;
       }
     },
+
     abrirModalCrearSeccion() {
       this.errorDocente = '';
       this.mostrarModalCrearSeccion = true;
@@ -955,7 +964,7 @@ window.ModuloGobernanza = {
       const per = (this.periodosAcademicos || []).find(p => Number(p.id) === Number(periodoId));
       return per?.codigo || (this.periodoSubprogramaActual ? this.periodoSubprogramaActual.codigo : '');
     },
-    
+
     async reasignarDocenteSeccion(seccion) {
       this.errorDocente = '';
       this.mensajeDocenteOk = '';

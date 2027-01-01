@@ -100,14 +100,14 @@
       </article>
     </section>
 
-    <!-- BLOQUE 2: EMBUDO POR ETAPA Y DICTÁMENES -->
-    <section class="jp-analytics-grid">
-      <!-- Embudo por etapa -->
+    <!-- Embudo por etapa -->
       <div class="jp-section-card">
         <div class="jp-section-header">
           <div>
-            <h4 class="jp-section-title">Distribución por etapa del flujo</h4>
-            <p class="jp-section-subtitle">Avance acumulado de propuestas en el período.</p>
+            <h4 class="jp-section-title">Propuestas activas por etapa</h4>
+            <p class="jp-section-subtitle">
+              Carga pendiente en revisión o defensa en el período (excluye rechazadas y finalizadas).
+            </p>
           </div>
           <span class="jp-section-pill">{{ estadisticasJefePrograma.totalEtapasActivas }} activas</span>
         </div>
@@ -140,7 +140,7 @@
 
             <div class="jp-funnel-row">
               <div class="jp-funnel-meta">
-                <span>Defensa presencial</span>
+                <span>Defensa presencial (pendientes)</span>
                 <strong class="jp-funnel-count">
                   {{ estadisticasJefePrograma.etapas.defensa_presencial }} ({{ estadisticasJefePrograma.etapas.pctDefensa }}%)
                 </strong>
@@ -149,22 +149,10 @@
                 <div class="jp-funnel-fill" :style="{ width: estadisticasJefePrograma.etapas.pctDefensa + '%', background: '#0d9488' }"></div>
               </div>
             </div>
-
-            <div class="jp-funnel-row">
-              <div class="jp-funnel-meta">
-                <span>Evaluación finalizada</span>
-                <strong class="jp-funnel-count">
-                  {{ estadisticasJefePrograma.etapas.finalizado }} ({{ estadisticasJefePrograma.etapas.pctFinalizado }}%)
-                </strong>
-              </div>
-              <div class="jp-funnel-track">
-                <div class="jp-funnel-fill" :style="{ width: estadisticasJefePrograma.etapas.pctFinalizado + '%', background: '#0f3d6e' }"></div>
-              </div>
-            </div>
           </div>
         </div>
       </div>
-
+      
       <!-- Resultados y cumplimiento de plazos -->
       <div class="jp-section-card">
         <div class="jp-section-header">
