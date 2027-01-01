@@ -837,3 +837,536 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Refinamiento de tarjetas de rendimiento por sección */
+.jp-sections-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+
+.jp-section-item {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #dbe4ee;
+  border-left: 4px solid #1d4ed8;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.jp-section-item.is-empty-sec {
+  border-left-color: #94a3b8;
+  background: #f8fafc;
+}
+
+.jp-section-item-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.jp-section-identity {
+  display: grid;
+  gap: 4px;
+}
+
+.jp-section-code {
+  font-size: 1rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.jp-section-teacher {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.84rem;
+  color: #475569;
+}
+
+.jp-section-teacher-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #2563eb;
+  flex-shrink: 0;
+}
+
+.jp-sec-idle-tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #64748b;
+  background: #e2e8f0;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.jp-section-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.jp-section-metrics > div {
+  display: grid;
+  gap: 2px;
+  padding: 9px 6px;
+  text-align: center;
+}
+
+.jp-section-metrics > div + div {
+  border-left: 1px solid #e2e8f0;
+}
+
+.jp-section-metrics span {
+  font-size: 0.74rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.jp-section-metrics strong {
+  font-size: 1.08rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.jp-section-breakdown {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: auto;
+}
+
+.jp-sec-stat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 0.79rem;
+  border: 1px solid transparent;
+}
+
+.jp-sec-stat strong {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.jp-sec-stat.is-ok {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  color: #166534;
+}
+
+.jp-sec-stat.is-mod {
+  background: #f0f9ff;
+  border-color: #bae6fd;
+  color: #075985;
+}
+
+.jp-sec-stat.is-warn {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #92400e;
+}
+
+.jp-sec-stat.is-bad {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+/* Directorio docente del Jefe de Programa (estilo tabla con filtro de subprograma) */
+.jp-header-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.jp-dir-toolbar {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.jp-dir-search-wrap {
+  display: grid;
+  gap: 6px;
+}
+
+/* Buscador con lupa integrada en el directorio del Jefe de Programa */
+.jp-dir-search-box {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  align-items: center;
+}
+.jp-dir-search-box .jp-dir-search-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 17px;
+  height: 17px;
+  color: #64748b;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.jp-dir-search-box .jp-dir-search,
+.jp-dir-search-box input[type="search"] {
+  width: 100%;
+  max-width: none;
+  padding: 10px 14px 10px 42px !important;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 0.9rem;
+  color: var(--jp-texto);
+  box-sizing: border-box;
+}
+
+.jp-dir-search-box input[type="search"]:focus {
+  outline: none;
+  border-color: #1d4ed8;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+}
+
+.jp-dir-search-box:focus-within .jp-dir-search-icon {
+  color: #1d4ed8;
+}
+
+.jp-dir-search-icon {
+  position: absolute;
+  left: 13px;
+  color: #64748b;
+  pointer-events: none;
+  flex-shrink: 0;
+}
+
+.jp-dir-search {
+  width: 100%;
+  max-width: none;
+  padding: 10px 14px 10px 40px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 0.9rem;
+  color: var(--jp-texto);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.jp-dir-search:focus {
+  outline: none;
+  border-color: #1d4ed8;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+}
+
+.jp-dir-search-box:focus-within .jp-dir-search-icon {
+  color: #1d4ed8;
+}
+
+.jp-dir-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--jp-texto-secundario);
+}
+
+.jp-dir-search {
+  width: 100%;
+  max-width: 440px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 0.9rem;
+  color: var(--jp-texto);
+}
+
+.jp-dir-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.jp-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: var(--jp-texto);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.jp-filter-chip span {
+  background: #e2e8f0;
+  color: #1e293b;
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.jp-filter-chip.is-active {
+  background: #1e3a8a;
+  border-color: #1e3a8a;
+  color: #ffffff;
+}
+
+.jp-filter-chip.is-active span {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.jp-dir-table-wrap {
+  border: 1px solid #dbe4ee;
+  border-radius: 14px;
+  background: #ffffff;
+  overflow-x: auto;
+}
+
+.jp-dir-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.jp-dir-table thead th {
+  text-align: left;
+  font-size: 0.76rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #475569;
+  background: #f8fafc;
+  padding: 12px 16px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.jp-dir-table tbody td {
+  padding: 14px 16px;
+  border-bottom: 1px solid #edf2f7;
+  vertical-align: middle;
+}
+
+.jp-dir-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.jp-dir-docente {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.jp-dir-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-weight: 800;
+  font-size: 0.84rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.jp-dir-docente-info {
+  display: grid;
+  gap: 2px;
+}
+
+.jp-dir-docente-info strong {
+  font-size: 0.94rem;
+  color: #0f172a;
+}
+
+.jp-dir-ci {
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+.jp-dir-titles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.jp-dir-title-pill {
+  font-size: 0.74rem;
+  color: #334155;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+
+.jp-dir-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.jp-role-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+
+.jp-role-badge.is-proyecto {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #86efac;
+}
+
+.jp-role-badge.is-comision {
+  background: #dbeafe;
+  color: #1e40af;
+  border-color: #93c5fd;
+}
+
+.jp-role-badge.is-coordinacion {
+  background: #f3e8ff;
+  color: #6b21a8;
+  border-color: #d8b4fe;
+}
+
+.jp-dir-empty-role {
+  font-size: 0.84rem;
+  font-style: italic;
+  color: #64748b;
+}
+
+/* Barra superior de selección de período (Jefe de Programa) */
+.jp-period-bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border: 1px solid #dbe4ee;
+  border-left: 4px solid #1d4ed8;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+  margin-bottom: 18px;
+}
+
+.jp-period-control {
+  display: grid;
+  gap: 6px;
+  min-width: 240px;
+}
+
+.jp-period-label {
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #475569;
+}
+
+.jp-period-select-wrap {
+  position: relative;
+}
+
+.jp-period-select {
+  width: 100%;
+  min-width: 240px;
+  padding: 10px 38px 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #93c5fd;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%231e3a8a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.jp-period-select:focus {
+  outline: none;
+  border-color: #1d4ed8;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15);
+}
+
+.jp-period-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e3a8a;
+  font-size: 0.85rem;
+}
+
+.jp-period-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #94a3b8;
+  flex-shrink: 0;
+}
+
+.jp-period-dot.is-active {
+  background: #16a34a;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
+}
+
+.jp-period-status-text {
+  color: #475569;
+  font-weight: 600;
+}
+
+.jp-period-status-code {
+  font-weight: 800;
+  color: #0f3d6e;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .jp-period-bar {
+    align-items: stretch;
+  }
+
+  .jp-period-control,
+  .jp-period-select {
+    min-width: 100%;
+  }
+
+  .jp-period-status {
+    justify-content: center;
+  }
+}

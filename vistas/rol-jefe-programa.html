@@ -21,43 +21,37 @@
   </header>
 
   <!-- Barra de control / filtro de período -->
-  <div class="jp-toolbar">
-    <div class="jp-toolbar-controls">
-      <div v-if="periodosAcademicos.length > 0" class="jp-field-group">
-        <label for="selectPeriodoJefeProg" class="jp-field-label">Período a consultar</label>
+  <div class="jp-period-bar">
+    <div class="jp-period-control">
+      <label for="selectPeriodoJP" class="jp-period-label">Período a consultar</label>
+      <div class="jp-period-select-wrap">
         <select
-          id="selectPeriodoJefeProg"
+          id="selectPeriodoJP"
+          class="jp-period-select"
           v-model="periodoJefeProgramaId"
-          class="jp-select"
         >
           <option
             v-for="per in periodosAcademicos"
-            :key="'jp_opt_' + per.id"
+            :key="per.id"
             :value="per.id"
           >
-            {{ per.codigo }} {{ per.activo ? '(Activo)' : '(Inactivo)' }}
+            {{ per.codigo }}{{ per.activo ? ' (Activo)' : '' }}
           </option>
         </select>
       </div>
-
-      <button
-        type="button"
-        class="jp-refresh-btn"
-        :disabled="cargandoGobernanza"
-        @click="cargarDatosGobernanza"
-      >
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="23 4 23 10 17 10"></polyline>
-          <polyline points="1 20 1 14 7 14"></polyline>
-          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
-        </svg>
-        <span>{{ cargandoGobernanza ? 'Actualizando...' : 'Actualizar datos' }}</span>
-      </button>
     </div>
 
-    <span class="jp-toolbar-meta">
-      Período activo en consulta: <strong>{{ obtenerPeriodoCodigoPorId(periodoConsultaJefeProgramaId) || 'Todos' }}</strong>
-    </span>
+    <div class="jp-period-status" aria-live="polite">
+      <span
+        class="jp-period-dot"
+        :class="{ 'is-active': Boolean((periodosAcademicos || []).find(p => Number(p.id) === Number(periodoConsultaJefeProgramaId) && p.activo)) }"
+        aria-hidden="true"
+      ></span>
+      <span class="jp-period-status-text">Período en consulta:</span>
+      <strong class="jp-period-status-code">
+        {{ obtenerPeriodoCodigoPorId(periodoConsultaJefeProgramaId) || 'Sin definir' }}
+      </strong>
+    </div>
   </div>
 
   <p v-if="cargandoGobernanza" class="jp-empty-box">Cargando estadísticas del programa...</p>
@@ -272,156 +266,221 @@
       </div>
     </section>
 
-    <!-- BLOQUE 3: AVANCE POR SECCIÓN -->
-    <section class="jp-section-card">
-      <div class="jp-section-header">
-        <div>
-          <h4 class="jp-section-title">Rendimiento y avance por sección</h4>
-          <p class="jp-section-subtitle">Comparativa de matrícula, propuestas y defensa por docente responsable.</p>
-        </div>
-        <span class="jp-section-pill">
-          {{ estadisticasJefePrograma.resumenSecciones.length }} {{ estadisticasJefePrograma.resumenSecciones.length === 1 ? 'sección' : 'secciones' }}
-        </span>
-      </div>
-
-      <div class="jp-section-body">
-        <div v-if="estadisticasJefePrograma.resumenSecciones.length === 0" class="jp-empty-box">
-          No hay secciones registradas en el período seleccionado.
+    <!-- Desglose por sección -->
+      <div class="jp-section-card">
+        <div class="jp-section-header">
+          <div>
+            <h4 class="jp-section-title">Rendimiento y avance por sección</h4>
+            <p class="jp-section-subtitle">Comparativa de matrícula, propuestas y defensa por docente responsable.</p>
+          </div>
+          <span class="jp-section-pill">{{ estadisticasJefePrograma.resumenSecciones.length }} secciones</span>
         </div>
 
-        <div v-else class="jp-secciones-grid">
-          <article
-            v-for="sec in estadisticasJefePrograma.resumenSecciones"
-            :key="'jp_sec_' + sec.id"
-            class="jp-sec-card"
-          >
-            <div class="jp-sec-top">
-              <div>
-                <h5 class="jp-sec-title">Sección {{ sec.codigo_seccion }}</h5>
-                <span class="jp-sec-docente">Docente: {{ sec.docenteNombre }}</span>
-              </div>
-              <span class="badge badge-aprobado">{{ sec.tasaAprobacion }}% aprob.</span>
-            </div>
+        <div class="jp-section-body">
+          <div v-if="estadisticasJefePrograma.resumenSecciones.length === 0" class="jp-empty-state">
+            No hay secciones registradas para el período académico seleccionado.
+          </div>
 
-            <div class="jp-sec-stats">
-              <div>
-                <span class="jp-sec-stat-lbl">Alumnos</span>
-                <strong class="jp-sec-stat-val">{{ sec.totalEstudiantes }}</strong>
+          <div v-else class="jp-sections-grid">
+            <div
+              v-for="sec in estadisticasJefePrograma.resumenSecciones"
+              :key="sec.id"
+              class="jp-section-item"
+              :class="{ 'is-empty-sec': sec.totalEstudiantes === 0 && sec.totalPropuestas === 0 }"
+            >
+              <div class="jp-section-item-top">
+                <div class="jp-section-identity">
+                  <strong class="jp-section-code">Sección {{ sec.codigo_seccion }}</strong>
+                  <div class="jp-section-teacher">
+                    <span class="jp-section-teacher-dot" aria-hidden="true"></span>
+                    <span>Docente: {{ sec.docenteNombre }}</span>
+                  </div>
+                </div>
+                <span v-if="sec.totalEstudiantes === 0 && sec.totalPropuestas === 0" class="jp-sec-idle-tag">
+                  Sin carga
+                </span>
               </div>
-              <div>
-                <span class="jp-sec-stat-lbl">Propuestas</span>
-                <strong class="jp-sec-stat-val" style="color: #0f3d6e;">{{ sec.totalPropuestas }}</strong>
-              </div>
-              <div>
-                <span class="jp-sec-stat-lbl">En defensa</span>
-                <strong class="jp-sec-stat-val" style="color: #0f766e;">{{ sec.enDefensa }}</strong>
-              </div>
-            </div>
 
-            <div class="jp-sec-badges">
-              <span class="badge badge-aprobado">Aprobadas: {{ sec.aprobadas }}</span>
-              <span class="badge badge-modificacion">Con mod.: {{ sec.conModificacion }}</span>
-              <span class="badge badge-pendiente">Pendientes: {{ sec.pendientes }}</span>
-              <span class="badge badge-rechazado">Rechazadas: {{ sec.rechazadas }}</span>
+              <div class="jp-section-metrics">
+                <div>
+                  <span>Alumnos</span>
+                  <strong>{{ sec.totalEstudiantes }}</strong>
+                </div>
+                <div>
+                  <span>Propuestas</span>
+                  <strong style="color: #0f3d6e;">{{ sec.totalPropuestas }}</strong>
+                </div>
+                <div>
+                  <span>En defensa</span>
+                  <strong style="color: #0d9488;">{{ sec.enDefensa }}</strong>
+                </div>
+              </div>
+
+              <div class="jp-section-breakdown">
+                <div class="jp-sec-stat is-ok">
+                  <span>Aprobadas</span>
+                  <strong>{{ sec.aprobadas }}</strong>
+                </div>
+                <div class="jp-sec-stat is-mod">
+                  <span>Con mod.</span>
+                  <strong>{{ sec.conModificacion }}</strong>
+                </div>
+                <div class="jp-sec-stat is-warn">
+                  <span>Pendientes</span>
+                  <strong>{{ sec.pendientes }}</strong>
+                </div>
+                <div class="jp-sec-stat is-bad">
+                  <span>Rechazadas</span>
+                  <strong>{{ sec.rechazadas }}</strong>
+                </div>
+              </div>
             </div>
-          </article>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- BLOQUE 4: RESUMEN DE CARGOS Y DOCENTES DEL PERÍODO -->
-    <section class="jp-section-card">
-      <div class="jp-section-header">
-        <div>
-          <h4 class="jp-section-title">Distribución de cargos y personal docente</h4>
-          <p class="jp-section-subtitle">Consulta rápida de asignaciones en el período seleccionado.</p>
-        </div>
-        <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-          <span class="jp-section-pill">Jefe Subprograma: {{ estadisticasJefePrograma.conteoCargos.jefe_subprograma }}</span>
-          <span class="jp-section-pill">Doc. Proyecto Grado: {{ estadisticasJefePrograma.conteoCargos.docente_proyecto_grado }}</span>
-          <span class="jp-section-pill">Comisión / Jurado: {{ estadisticasJefePrograma.conteoCargos.comision_jurado }}</span>
-        </div>
-      </div>
-
-      <div class="jp-section-body">
-        <div class="jp-docentes-toolbar">
-          <div style="flex: 1 1 240px;">
-            <input
-              type="search"
-              class="jp-search-input"
-              v-model.trim="filtroBusquedaJefeDocente"
-              placeholder="Buscar docente por nombre, apellido o cédula..."
-            />
-          </div>
-
-          <div class="jp-filter-chips">
-            <button
-              type="button"
-              class="jp-chip-btn"
-              :class="{ 'is-active': filtroCargoJefeDocente === 'todos' }"
-              @click="seleccionarFiltroCargoJefeDocente('todos')"
-            >
-              Todos ({{ conteosDocentesJefePrograma.todos }})
-            </button>
-            <button
-              type="button"
-              class="jp-chip-btn"
-              :class="{ 'is-active': filtroCargoJefeDocente === 'proyecto' }"
-              @click="seleccionarFiltroCargoJefeDocente('proyecto')"
-            >
-              Proyecto ({{ conteosDocentesJefePrograma.proyecto }})
-            </button>
-            <button
-              type="button"
-              class="jp-chip-btn"
-              :class="{ 'is-active': filtroCargoJefeDocente === 'comision' }"
-              @click="seleccionarFiltroCargoJefeDocente('comision')"
-            >
-              Comisión ({{ conteosDocentesJefePrograma.comision }})
-            </button>
-            <button
-              type="button"
-              class="jp-chip-btn"
-              :class="{ 'is-active': filtroCargoJefeDocente === 'sin_cargo' }"
-              @click="seleccionarFiltroCargoJefeDocente('sin_cargo')"
-            >
-              Sin cargo ({{ conteosDocentesJefePrograma.sinCargo }})
-            </button>
+    <!-- Directorio docente de consulta (Jefe de Programa) -->
+      <div class="jp-section-card">
+        <div class="jp-section-header">
+          <div>
+            <h4 class="jp-section-title">Distribución de cargos y personal docente</h4>
+            <p class="jp-section-subtitle">Consulta rápida de asignaciones en el período seleccionado.</p>
           </div>
         </div>
 
-        <div v-if="docentesFiltradosJefePrograma.length === 0" class="jp-empty-box">
-          No hay docentes que coincidan con el filtro actual.
-        </div>
-
-        <div v-else class="jp-docentes-list">
-          <div
-            v-for="doc in docentesFiltradosJefePrograma"
-            :key="'jp_doc_' + doc.id"
-            class="jp-docente-row"
-          >
-            <div>
-              <strong>{{ doc.nombre }} {{ doc.apellido }}</strong>
-              <span class="jp-docente-cedula">(C.I. {{ doc.cedula }})</span>
+        <div class="jp-section-body">
+          <div class="jp-dir-toolbar">
+            <div class="jp-dir-search-wrap">
+              <label for="buscarDocenteJP" class="jp-dir-label">Buscar docente</label>
+              <div class="jp-dir-search-box">
+                <svg
+                  class="jp-dir-search-icon"
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input
+                  id="buscarDocenteJP"
+                  type="search"
+                  class="jp-dir-search"
+                  v-model.trim="filtroBusquedaJefeDocente"
+                  placeholder="Buscar por nombre, apellido, cédula o correo..."
+                />
+              </div>
             </div>
 
-            <div class="jp-docente-roles">
-              <span
-                v-for="asig in obtenerRolesDeDocenteEnPeriodo(doc.id, periodoConsultaJefeProgramaId)"
-                :key="'jp_asig_' + asig.id"
-                class="role-tag"
-                style="margin-top: 0;"
+            <div class="jp-dir-filters" role="tablist" aria-label="Filtrar docentes por cargo">
+              <button
+                type="button"
+                class="jp-filter-chip"
+                :class="{ 'is-active': filtroCargoJefeDocente === 'todos' }"
+                @click="seleccionarFiltroCargoJefeDocente('todos')"
               >
-                {{ textoCargo(asig.cargo) }}
-              </span>
-              <span
-                v-if="obtenerRolesDeDocenteEnPeriodo(doc.id, periodoConsultaJefeProgramaId).length === 0"
-                class="jp-docente-cedula"
-                style="margin-left: 0;"
+                Todos <span>{{ conteosDocentesJefePrograma.todos }}</span>
+              </button>
+
+              <button
+                type="button"
+                class="jp-filter-chip"
+                :class="{ 'is-active': filtroCargoJefeDocente === 'subprograma' }"
+                @click="seleccionarFiltroCargoJefeDocente('subprograma')"
               >
-                Sin cargos asignados en este período
-              </span>
+                Jefe de Subprograma <span>{{ conteosDocentesJefePrograma.subprograma }}</span>
+              </button>
+
+              <button
+                type="button"
+                class="jp-filter-chip"
+                :class="{ 'is-active': filtroCargoJefeDocente === 'proyecto' }"
+                @click="seleccionarFiltroCargoJefeDocente('proyecto')"
+              >
+                Proyecto de Grado <span>{{ conteosDocentesJefePrograma.proyecto }}</span>
+              </button>
+
+              <button
+                type="button"
+                class="jp-filter-chip"
+                :class="{ 'is-active': filtroCargoJefeDocente === 'comision' }"
+                @click="seleccionarFiltroCargoJefeDocente('comision')"
+              >
+                Comisión <span>{{ conteosDocentesJefePrograma.comision }}</span>
+              </button>
+
+              <button
+                type="button"
+                class="jp-filter-chip"
+                :class="{ 'is-active': filtroCargoJefeDocente === 'sin_cargo' }"
+                @click="seleccionarFiltroCargoJefeDocente('sin_cargo')"
+              >
+                Sin cargo <span>{{ conteosDocentesJefePrograma.sinCargo }}</span>
+              </button>
             </div>
+          </div>
+
+          <div v-if="docentesFiltradosJefePrograma.length === 0" class="jp-empty-state">
+            No se encontraron docentes que coincidan con el filtro seleccionado.
+          </div>
+
+          <div v-else class="jp-dir-table-wrap">
+            <table class="jp-dir-table">
+              <thead>
+                <tr>
+                  <th>Docente</th>
+                  <th>Cargos en el período</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="doc in docentesFiltradosJefePrograma" :key="doc.id">
+                  <td>
+                    <div class="jp-dir-docente">
+                      <span class="jp-dir-avatar" aria-hidden="true">
+                        {{ obtenerInicialesDocente(doc.id) }}
+                      </span>
+                      <div class="jp-dir-docente-info">
+                        <strong>{{ doc.nombre }} {{ doc.apellido }}</strong>
+                        <span class="jp-dir-ci">C.I. {{ doc.cedula || 'Sin cédula' }}</span>
+                        <div v-if="obtenerTitulosDocente(doc).length > 0" class="jp-dir-titles">
+                          <span
+                            v-for="(tit, idxT) in obtenerTitulosDocente(doc)"
+                            :key="idxT"
+                            class="jp-dir-title-pill"
+                          >
+                            {{ tit }}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+
+                  <td>
+                    <div class="jp-dir-roles">
+                      <template v-if="obtenerRolesDeDocenteEnPeriodo(doc.id, periodoConsultaJefeProgramaId).length > 0">
+                        <span
+                          v-for="asig in obtenerRolesDeDocenteEnPeriodo(doc.id, periodoConsultaJefeProgramaId)"
+                          :key="asig.id"
+                          class="jp-role-badge"
+                          :class="clasePillCargo(asig.cargo)"
+                        >
+                          {{ etiquetaCargoSegura(asig.cargo) }}
+                        </span>
+                      </template>
+                      <span v-else class="jp-dir-empty-role">Sin cargos asignados en este período</span>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>

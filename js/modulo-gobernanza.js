@@ -129,6 +129,7 @@ window.ModuloGobernanza = {
     conteosDocentesJefePrograma() {
       const lista = Array.isArray(this.todosDocentes) ? this.todosDocentes : [];
       const periodoId = this.periodoConsultaJefeProgramaId;
+      let subprograma = 0;
       let proyecto = 0;
       let comision = 0;
       let sinCargo = 0;
@@ -136,12 +137,14 @@ window.ModuloGobernanza = {
       lista.forEach(doc => {
         const roles = this.obtenerRolesDeDocenteEnPeriodo(doc.id, periodoId);
         if (roles.length === 0 && !doc.es_superusuario) sinCargo += 1;
+        if (roles.some(r => r.cargo === 'jefe_subprograma')) subprograma += 1;
         if (roles.some(r => r.cargo === 'docente_proyecto_grado')) proyecto += 1;
         if (roles.some(r => r.cargo === 'comision_jurado')) comision += 1;
       });
 
       return {
         todos: lista.length,
+        subprograma,
         proyecto,
         comision,
         sinCargo
@@ -155,17 +158,18 @@ window.ModuloGobernanza = {
 
       return (this.todosDocentes || []).filter(doc => {
         if (q) {
-          const texto = `${doc.nombre || ''} ${doc.apellido || ''} ${doc.cedula || ''}`.toLowerCase();
+          const texto = `${doc.nombre || ''} ${doc.apellido || ''} ${doc.cedula || ''} ${doc.correo || ''}`.toLowerCase();
           if (!texto.includes(q)) return false;
         }
         const roles = this.obtenerRolesDeDocenteEnPeriodo(doc.id, periodoId);
+        if (filtro === 'subprograma') return roles.some(r => r.cargo === 'jefe_subprograma');
         if (filtro === 'proyecto') return roles.some(r => r.cargo === 'docente_proyecto_grado');
         if (filtro === 'comision') return roles.some(r => r.cargo === 'comision_jurado');
         if (filtro === 'sin_cargo') return roles.length === 0 && !doc.es_superusuario;
         return true;
       });
     },
-
+    
     docentesProyectoGradoDisponibles() {
       const idsConRol = new Set(
         this.todasAsignacionesRoles
