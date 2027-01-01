@@ -24,6 +24,7 @@ window.ModuloGobernanza = {
       cargandoGobernanza: false,
       procesandoRolDocenteId: null,
       filtroBusquedaDocente: '',
+      filtroBusquedaJefeDocente: '',
       filtroCargoJefeDocente: 'todos',
       cargoExtraSeleccionado: {},
       mostrarModalCrearPeriodo: false,
@@ -270,13 +271,16 @@ window.ModuloGobernanza = {
 
       propuestasPeriodo.forEach(p => {
         const et = String(p.etapa_actual || 'primer_filtro');
-        if (Object.prototype.hasOwnProperty.call(etapas, et)) {
-          etapas[et] += 1;
-        } else {
-          etapas.finalizado += 1;
+        const st = String(p.estatus || 'pendiente');
+
+        if (st !== 'rechazado') {
+          if (Object.prototype.hasOwnProperty.call(etapas, et)) {
+            etapas[et] += 1;
+          } else {
+            etapas.finalizado += 1;
+          }
         }
 
-        const st = String(p.estatus || 'pendiente');
         if (Object.prototype.hasOwnProperty.call(estatus, st)) {
           estatus[st] += 1;
         } else {
@@ -289,6 +293,12 @@ window.ModuloGobernanza = {
           aTiempo += 1;
         }
       });
+
+      const totalEtapasActivas =
+        etapas.primer_filtro +
+        etapas.segundo_filtro +
+        etapas.defensa_presencial +
+        etapas.finalizado;
 
       const pct = (valor, base) => (base > 0 ? Math.round((valor / base) * 100) : 0);
 
@@ -338,12 +348,13 @@ window.ModuloGobernanza = {
         totalPropuestas,
         propuestasPrincipales,
         propuestasModificadas,
+        totalEtapasActivas,
         etapas: {
           ...etapas,
-          pctPrimerFiltro: pct(etapas.primer_filtro, totalPropuestas),
-          pctSegundoFiltro: pct(etapas.segundo_filtro, totalPropuestas),
-          pctDefensa: pct(etapas.defensa_presencial, totalPropuestas),
-          pctFinalizado: pct(etapas.finalizado, totalPropuestas)
+          pctPrimerFiltro: pct(etapas.primer_filtro, totalEtapasActivas),
+          pctSegundoFiltro: pct(etapas.segundo_filtro, totalEtapasActivas),
+          pctDefensa: pct(etapas.defensa_presencial, totalEtapasActivas),
+          pctFinalizado: pct(etapas.finalizado, totalEtapasActivas)
         },
         estatus: {
           ...estatus,
