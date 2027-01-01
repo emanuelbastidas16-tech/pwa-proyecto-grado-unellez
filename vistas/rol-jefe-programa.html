@@ -113,46 +113,74 @@
         </div>
 
         <div class="jp-section-body">
-          <div class="jp-funnel-list">
-            <div class="jp-funnel-row">
-              <div class="jp-funnel-meta">
-                <span>Primer filtro (Docente de sección)</span>
-                <strong class="jp-funnel-count">
-                  {{ estadisticasJefePrograma.etapas.primer_filtro }} ({{ estadisticasJefePrograma.etapas.pctPrimerFiltro }}%)
-                </strong>
+          <div class="jp-vchart-card">
+            <div class="jp-vchart-stage">
+              <div class="jp-vchart-grid" aria-hidden="true">
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
               </div>
-              <div class="jp-funnel-track">
-                <div class="jp-funnel-fill" :style="{ width: estadisticasJefePrograma.etapas.pctPrimerFiltro + '%', background: '#0284c7' }"></div>
-              </div>
-            </div>
 
-            <div class="jp-funnel-row">
-              <div class="jp-funnel-meta">
-                <span>Segundo filtro (Comisión / Jurado)</span>
-                <strong class="jp-funnel-count">
-                  {{ estadisticasJefePrograma.etapas.segundo_filtro }} ({{ estadisticasJefePrograma.etapas.pctSegundoFiltro }}%)
-                </strong>
-              </div>
-              <div class="jp-funnel-track">
-                <div class="jp-funnel-fill" :style="{ width: estadisticasJefePrograma.etapas.pctSegundoFiltro + '%', background: '#d97706' }"></div>
-              </div>
-            </div>
+              <div class="jp-vchart-columns">
+                <!-- Columna 1: Primer filtro -->
+                <div class="jp-vchart-col">
+                  <div class="jp-vchart-top">
+                    <span class="jp-vchart-count">{{ estadisticasJefePrograma.etapas.primer_filtro }}</span>
+                    <span class="jp-vchart-pct">{{ estadisticasJefePrograma.etapas.pctPrimerFiltro }}%</span>
+                  </div>
+                  <div class="jp-vchart-track">
+                    <div
+                      class="jp-vchart-bar is-sky"
+                      :style="{ height: (estadisticasJefePrograma.etapas.primer_filtro > 0 ? Math.max(estadisticasJefePrograma.etapas.pctPrimerFiltro, 10) : 0) + '%' }"
+                    ></div>
+                  </div>
+                  <div class="jp-vchart-label">
+                    <strong>Primer filtro</strong>
+                    <span>Docente de sección</span>
+                  </div>
+                </div>
 
-            <div class="jp-funnel-row">
-              <div class="jp-funnel-meta">
-                <span>Defensa presencial (pendientes)</span>
-                <strong class="jp-funnel-count">
-                  {{ estadisticasJefePrograma.etapas.defensa_presencial }} ({{ estadisticasJefePrograma.etapas.pctDefensa }}%)
-                </strong>
-              </div>
-              <div class="jp-funnel-track">
-                <div class="jp-funnel-fill" :style="{ width: estadisticasJefePrograma.etapas.pctDefensa + '%', background: '#0d9488' }"></div>
+                <!-- Columna 2: Segundo filtro -->
+                <div class="jp-vchart-col">
+                  <div class="jp-vchart-top">
+                    <span class="jp-vchart-count">{{ estadisticasJefePrograma.etapas.segundo_filtro }}</span>
+                    <span class="jp-vchart-pct">{{ estadisticasJefePrograma.etapas.pctSegundoFiltro }}%</span>
+                  </div>
+                  <div class="jp-vchart-track">
+                    <div
+                      class="jp-vchart-bar is-amber"
+                      :style="{ height: (estadisticasJefePrograma.etapas.segundo_filtro > 0 ? Math.max(estadisticasJefePrograma.etapas.pctSegundoFiltro, 10) : 0) + '%' }"
+                    ></div>
+                  </div>
+                  <div class="jp-vchart-label">
+                    <strong>Segundo filtro</strong>
+                    <span>Comisión / Jurado</span>
+                  </div>
+                </div>
+
+                <!-- Columna 3: Defensa presencial -->
+                <div class="jp-vchart-col">
+                  <div class="jp-vchart-top">
+                    <span class="jp-vchart-count">{{ estadisticasJefePrograma.etapas.defensa_presencial }}</span>
+                    <span class="jp-vchart-pct">{{ estadisticasJefePrograma.etapas.pctDefensa }}%</span>
+                  </div>
+                  <div class="jp-vchart-track">
+                    <div
+                      class="jp-vchart-bar is-teal"
+                      :style="{ height: (estadisticasJefePrograma.etapas.defensa_presencial > 0 ? Math.max(estadisticasJefePrograma.etapas.pctDefensa, 10) : 0) + '%' }"
+                    ></div>
+                  </div>
+                  <div class="jp-vchart-label">
+                    <strong>Defensa presencial</strong>
+                    <span>Pendientes</span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
-      
+
       <!-- Resultados y cumplimiento de plazos -->
       <div class="jp-section-card">
         <div class="jp-section-header">
@@ -160,65 +188,83 @@
             <h4 class="jp-section-title">Dictámenes y cumplimiento de plazos</h4>
             <p class="jp-section-subtitle">Estado final de evaluación y puntualidad de entregas.</p>
           </div>
-          <span class="jp-section-pill">
-            Aprobación: {{ estadisticasJefePrograma.estatus.tasaAprobacionGlobal }}%
-          </span>
         </div>
 
         <div class="jp-section-body">
           <div class="jp-dictamen-box">
             <div class="jp-dictamen-grid">
               <div class="jp-dictamen-card is-ok">
-                <span class="jp-dictamen-label">Aprobadas</span>
+                <div class="jp-dictamen-head">
+                  <span class="jp-dictamen-label">Aprobadas</span>
+                  <span class="jp-dictamen-chip">{{ estadisticasJefePrograma.estatus.pctAprobado }}%</span>
+                </div>
                 <strong class="jp-dictamen-val" style="color: #166534;">
                   {{ estadisticasJefePrograma.estatus.aprobado }}
-                  <span class="jp-dictamen-pct">({{ estadisticasJefePrograma.estatus.pctAprobado }}%)</span>
                 </strong>
+                <div class="jp-dictamen-bar">
+                  <span :style="{ width: estadisticasJefePrograma.estatus.pctAprobado + '%', background: '#16a34a' }"></span>
+                </div>
               </div>
 
               <div class="jp-dictamen-card is-mod">
-                <span class="jp-dictamen-label">Con modificación</span>
+                <div class="jp-dictamen-head">
+                  <span class="jp-dictamen-label">Con modificación</span>
+                  <span class="jp-dictamen-chip">{{ estadisticasJefePrograma.estatus.pctModificacion }}%</span>
+                </div>
                 <strong class="jp-dictamen-val" style="color: #075985;">
                   {{ estadisticasJefePrograma.estatus.aprobado_con_modificacion }}
-                  <span class="jp-dictamen-pct">({{ estadisticasJefePrograma.estatus.pctModificacion }}%)</span>
                 </strong>
+                <div class="jp-dictamen-bar">
+                  <span :style="{ width: estadisticasJefePrograma.estatus.pctModificacion + '%', background: '#0284c7' }"></span>
+                </div>
               </div>
 
               <div class="jp-dictamen-card is-warn">
-                <span class="jp-dictamen-label">Pendientes</span>
+                <div class="jp-dictamen-head">
+                  <span class="jp-dictamen-label">Pendientes</span>
+                  <span class="jp-dictamen-chip">{{ estadisticasJefePrograma.estatus.pctPendiente }}%</span>
+                </div>
                 <strong class="jp-dictamen-val" style="color: #92400e;">
                   {{ estadisticasJefePrograma.estatus.pendiente }}
-                  <span class="jp-dictamen-pct">({{ estadisticasJefePrograma.estatus.pctPendiente }}%)</span>
                 </strong>
+                <div class="jp-dictamen-bar">
+                  <span :style="{ width: estadisticasJefePrograma.estatus.pctPendiente + '%', background: '#d97706' }"></span>
+                </div>
               </div>
 
               <div class="jp-dictamen-card is-bad">
-                <span class="jp-dictamen-label">Rechazadas</span>
+                <div class="jp-dictamen-head">
+                  <span class="jp-dictamen-label">Rechazadas</span>
+                  <span class="jp-dictamen-chip">{{ estadisticasJefePrograma.estatus.pctRechazado }}%</span>
+                </div>
                 <strong class="jp-dictamen-val" style="color: #991b1b;">
                   {{ estadisticasJefePrograma.estatus.rechazado }}
-                  <span class="jp-dictamen-pct">({{ estadisticasJefePrograma.estatus.pctRechazado }}%)</span>
                 </strong>
+                <div class="jp-dictamen-bar">
+                  <span :style="{ width: estadisticasJefePrograma.estatus.pctRechazado + '%', background: '#dc2626' }"></span>
+                </div>
               </div>
             </div>
 
             <div class="jp-plazos-box">
-              <div class="jp-plazos-row">
-                <span>Entregas a tiempo:</span>
-                <strong style="color: #166534;">
-                  {{ estadisticasJefePrograma.plazos.aTiempo }} ({{ estadisticasJefePrograma.plazos.pctATiempo }}%)
-                </strong>
+              <div class="jp-plazos-metrics">
+                <div class="jp-plazo-pill is-ontime">
+                  <span>A tiempo</span>
+                  <strong>{{ estadisticasJefePrograma.plazos.aTiempo }} ({{ estadisticasJefePrograma.plazos.pctATiempo }}%)</strong>
+                </div>
+                <div class="jp-plazo-pill is-late">
+                  <span>A destiempo</span>
+                  <strong>{{ estadisticasJefePrograma.plazos.aDestiempo }} ({{ estadisticasJefePrograma.plazos.pctADestiempo }}%)</strong>
+                </div>
               </div>
-              <div class="jp-plazos-row">
-                <span>Entregas a destiempo:</span>
-                <strong style="color: #b45309;">
-                  {{ estadisticasJefePrograma.plazos.aDestiempo }} ({{ estadisticasJefePrograma.plazos.pctADestiempo }}%)
-                </strong>
-              </div>
-              <div class="jp-plazos-row">
-                <span>En defensa presencial:</span>
-                <strong style="color: #0f3d6e;">
-                  {{ estadisticasJefePrograma.defensa.total }} ({{ estadisticasJefePrograma.defensa.resueltas }} resueltas · {{ estadisticasJefePrograma.defensa.pendientes }} pendientes)
-                </strong>
+
+              <div class="jp-defensa-summary">
+                <span class="jp-defensa-title">En defensa presencial</span>
+                <div class="jp-defensa-pills">
+                  <strong class="jp-defensa-total">{{ estadisticasJefePrograma.defensa.total }}</strong>
+                  <span class="jp-defensa-tag is-done">{{ estadisticasJefePrograma.defensa.resueltas }} resueltas</span>
+                  <span class="jp-defensa-tag is-pending">{{ estadisticasJefePrograma.defensa.pendientes }} pendientes</span>
+                </div>
               </div>
             </div>
           </div>

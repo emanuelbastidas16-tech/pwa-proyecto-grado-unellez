@@ -562,3 +562,278 @@
     justify-content: center;
   }
 }
+
+/* Gráfica vertical de propuestas activas por etapa */
+.jp-vchart-card {
+  background: var(--jp-superficie);
+  border: 1px solid var(--jp-borde);
+  border-radius: 16px;
+  padding: 20px 20px 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.jp-vchart-stage {
+  position: relative;
+  padding-top: 8px;
+}
+
+.jp-vchart-grid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 42px;
+  bottom: 58px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.jp-vchart-grid span {
+  display: block;
+  width: 100%;
+  border-top: 1px dashed #dbe4ee;
+}
+
+.jp-vchart-columns {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  align-items: end;
+}
+
+.jp-vchart-col {
+  display: grid;
+  grid-template-rows: auto 190px auto;
+  gap: 10px;
+  align-items: end;
+  justify-items: center;
+}
+
+.jp-vchart-top {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.jp-vchart-count {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--jp-texto);
+  line-height: 1;
+}
+
+.jp-vchart-pct {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--jp-texto-secundario);
+}
+
+.jp-vchart-track {
+  width: 100%;
+  max-width: 96px;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: linear-gradient(180deg, rgba(241, 245, 249, 0.35) 0%, rgba(226, 232, 240, 0.72) 100%);
+  border: 1px solid #e2e8f0;
+  border-bottom: 2px solid #94a3b8;
+  border-radius: 14px 14px 6px 6px;
+  padding: 6px 6px 0;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.jp-vchart-bar {
+  width: 100%;
+  min-height: 0;
+  border-radius: 10px 10px 4px 4px;
+  transition: height 0.3s cubic-bezier(0.22, 1, 0.36, 1), transform 0.16s ease;
+  box-shadow: 0 8px 16px rgba(15, 23, 42, 0.12);
+}
+
+.jp-vchart-bar.is-sky {
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+}
+
+.jp-vchart-bar.is-amber {
+  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+}
+
+.jp-vchart-bar.is-teal {
+  background: linear-gradient(180deg, #2dd4bf 0%, #0d9488 100%);
+}
+
+.jp-vchart-col:hover .jp-vchart-bar {
+  transform: translateY(-3px);
+}
+
+.jp-vchart-label {
+  display: grid;
+  gap: 2px;
+  text-align: center;
+  line-height: 1.25;
+}
+
+.jp-vchart-label strong {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--jp-azul-oscuro);
+}
+
+.jp-vchart-label span {
+  font-size: 0.78rem;
+  color: var(--jp-texto-secundario);
+}
+
+@media (max-width: 600px) {
+  .jp-vchart-card {
+    padding: 14px 12px;
+  }
+  .jp-vchart-columns {
+    gap: 10px;
+  }
+  .jp-vchart-col {
+    grid-template-rows: auto 150px auto;
+  }
+  .jp-vchart-track {
+    max-width: 72px;
+  }
+  .jp-vchart-label strong {
+    font-size: 0.8rem;
+  }
+}
+
+/* Refinamiento visual de dictámenes, micro-barras y defensa */
+.jp-dictamen-card {
+  display: grid;
+  gap: 8px;
+}
+
+.jp-dictamen-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.jp-dictamen-chip {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--jp-texto-secundario);
+  background: rgba(15, 23, 42, 0.05);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.jp-dictamen-val {
+  margin-top: 0;
+  font-size: 1.45rem;
+}
+
+.jp-dictamen-bar {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.jp-dictamen-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.jp-plazos-box {
+  gap: 10px;
+}
+
+.jp-plazos-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.jp-plazo-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  font-size: 0.84rem;
+}
+
+.jp-plazo-pill.is-ontime strong {
+  color: #166534;
+  font-variant-numeric: tabular-nums;
+}
+
+.jp-plazo-pill.is-late strong {
+  color: #b45309;
+  font-variant-numeric: tabular-nums;
+}
+
+.jp-defensa-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+}
+
+.jp-defensa-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--jp-azul-oscuro);
+}
+
+.jp-defensa-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.jp-defensa-total {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--jp-azul-oscuro);
+  font-variant-numeric: tabular-nums;
+}
+
+.jp-defensa-tag {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.jp-defensa-tag.is-done {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.jp-defensa-tag.is-pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+@media (max-width: 600px) {
+  .jp-plazos-metrics {
+    grid-template-columns: 1fr;
+  }
+}
